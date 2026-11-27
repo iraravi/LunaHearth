@@ -5,6 +5,7 @@ struct AIStatusView: View {
     @State private var diagnostics: [AIRequestDiagnostic] = []
     @State private var snapshot: AIStatusSnapshot?
     private let service: any AIStatusProviding = AppleAIStatusService()
+    @AppStorage(CloudReceiptReading.settingKey) private var cloudReceipts = false
 
     var body: some View {
         SettingsDetailPage(title: "AI Status", subtitle: "Know what’s running on your device.", symbol: "sparkles", accent: AppTheme.slate) {
@@ -46,6 +47,16 @@ struct AIStatusView: View {
                     Text("This shows current capability, not the result of your last scan. Each scan tells you which method it used.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                if CloudReceiptReading.isOffered {
+                    SettingsDetailCard(title: "Hard receipts", symbol: "icloud.and.arrow.up", accent: AppTheme.slate) {
+                        Toggle("Use Apple Private Cloud Compute", isOn: $cloudReceipts)
+                            .frame(minHeight: 44).accessibilityIdentifier("aiStatus.pccReceipts")
+                        Text("When a receipt still doesn't add up after reading it on your iPhone, Nam Illam can send the receipt's item and total lines (not the photo, and not card, payment or member lines) to Apple's larger model on Private Cloud Compute. Apple runs it on its own servers, doesn't keep the text and can't see it. Its answer is used only if it adds up to the totals printed on the receipt, and you still review every item.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        Text("Needs an internet connection and Apple Intelligence. Apple sets a daily limit per iCloud account; after that, receipts are read on your iPhone only.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
                 SettingsDetailCard(title: "Last AI results on this device", symbol: "stethoscope", accent: AppTheme.slate) {
                     Text("Try the action that failed, then refresh this screen. These checks distinguish a model failure from a generated answer that needs correction.").font(.subheadline)
                     if diagnostics.isEmpty {
@@ -70,7 +81,9 @@ struct AIStatusView: View {
                     Text("On-device processing does not guarantee accuracy. AI can misidentify products, miss details or suggest unsuitable ingredients. Review results before saving or acting on them. Nam Illam does not verify food safety or allergens.").font(.subheadline)
                 }
                 SettingsDetailCard(title: "Private by design", symbol: "lock.shield", accent: AppTheme.sage) {
-                    Text("Nam Illam uses on-device AI. Cloud AI and Private Cloud Compute are not used.").font(.subheadline)
+                    Text(CloudReceiptReading.isOn() && cloudReceipts
+                        ? "Nam Illam uses on-device AI. Only if you turned on Private Cloud Compute above, a receipt that doesn't add up can be read by Apple's model on Private Cloud Compute. No other cloud AI is used."
+                        : "Nam Illam uses on-device AI. Cloud AI and Private Cloud Compute are not used.").font(.subheadline)
                     Text("Checking status does not send photos or household data, run a model prompt, or enable Apple Intelligence. Your optional iCloud household sync is separate.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }

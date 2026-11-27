@@ -1256,6 +1256,31 @@ final class VisualFlowTests: XCTestCase {
     func testAIStatusNavigationAndRefresh() {
         checkAIStatus(largeText: false)
     }
+    /// The Private Cloud Compute switch is hidden until Apple's entitlement is granted;
+    /// a debug argument shows it so its layout and default (off) can be checked.
+    func testPrivateCloudComputeSwitchIsOptIn() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--ui-testing-ai-ready", "--ui-testing-named-invite", "--ui-testing-pcc-setting"]
+        app.launch()
+        XCTAssertTrue(app.buttons["More"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["More"].firstMatch.tap()
+        tapVisible("more.aiStatus", app: app)
+        let toggle = app.switches["aiStatus.pccReceipts"]
+        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        XCTAssertTrue(toggle.exists)
+        XCTAssertEqual(toggle.value as? String, "0", "Private Cloud Compute must start off")
+        capture("AIStatus-PCC-Switch", app: app)
+        let plain = XCUIApplication()
+        plain.terminate()
+        plain.launchArguments = ["--ui-testing", "--ui-testing-ai-ready", "--ui-testing-named-invite"]
+        plain.launch()
+        XCTAssertTrue(plain.buttons["More"].firstMatch.waitForExistence(timeout: 10))
+        plain.buttons["More"].firstMatch.tap()
+        tapVisible("more.aiStatus", app: plain)
+        for _ in 0..<8 { plain.swipeUp() }
+        XCTAssertFalse(plain.switches["aiStatus.pccReceipts"].exists, "Hidden until Apple grants the entitlement")
+        XCTAssertTrue(plain.staticTexts["Nam Illam uses on-device AI. Cloud AI and Private Cloud Compute are not used."].exists)
+    }
     func testAIStatusLargeText() {
         checkAIStatus(largeText: true)
     }

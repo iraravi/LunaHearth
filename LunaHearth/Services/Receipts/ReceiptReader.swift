@@ -69,37 +69,56 @@ actor ReceiptReader {
         #endif
         if verified || ProcessInfo.processInfo.arguments.contains("--ui-testing") { return scan }
 
-        // Last resort: the on-device model reads the first page; OCR's printed totals decide.
-        guard images.count == 1 else { return scan }
-        switch try await OnDeviceReceiptImageReader().read(images[0]) {
+        // On-device model reads the photo (one page only); OCR's printed totals decide.
+        if images.count == 1, try await acceptPhotoReading(images[0], into: &scan, evidence: readings.map(\.text)) { return scan }
+        // Opt-in last resort: Apple's model on Private Cloud Compute reads minimized OCR text.
+        try await acceptCloudReading(into: &scan, evidence: readings.map(\.text))
+        return scan
+    }
+
+    private func acceptPhotoReading(_ image: CGImage, into scan: inout ReceiptScan, evidence: [String]) async throws -> Bool {
+        switch try await OnDeviceReceiptImageReader().read(image) {
         case .read(let proposals):
             let lines = ReceiptImageProposalRules.lines(proposals, text: scan.text)
-            if ReceiptModelReadingCheck.accepts(lines, text: scan.text, evidence: readings.map(\.text)) {
-                scan.lines = lines
-                scan.extractionMessage = "On-device AI read these items from the photo, and they add up to the totals printed on the receipt. Check them before saving."
-                OnDeviceModel.succeeded(.aiReceiptNames)
-                #if RECEIPT_DEBUG
-                scan.debugOutput += "\nAI PHOTO READING accepted: \(lines.count) items add up and every amount is backed by printed numbers."
-                #endif
-            } else {
+            guard ReceiptModelReadingCheck.accepts(lines, text: scan.text, evidence: evidence) else {
                 OnDeviceModel.rejected(.aiReceiptNames)
-                #if RECEIPT_DEBUG
-                scan.debugOutput += "\nAI PHOTO READING rejected: \(proposals.count) items didn't add up or used amounts not printed on the receipt."
-                #endif
+                debug(&scan, "AI PHOTO READING rejected: \(proposals.count) items didn't add up or used amounts not printed on the receipt.")
+                return false
             }
-        case .unavailable(let reason):
-            #if RECEIPT_DEBUG
-            scan.debugOutput += "\nAI PHOTO READING skipped: \(reason)."
-            #else
-            _ = reason
-            #endif
-        case .failed(let reason):
-            #if RECEIPT_DEBUG
-            scan.debugOutput += "\nAI PHOTO READING failed: \(reason)."
-            #else
-            _ = reason
-            #endif
+            scan.lines = lines
+            scan.extractionMessage = "On-device AI read these items from the photo, and they add up to the totals printed on the receipt. Check them before saving."
+            OnDeviceModel.succeeded(.aiReceiptNames)
+            debug(&scan, "AI PHOTO READING accepted: \(lines.count) items add up and every amount is backed by printed numbers.")
+            return true
+        case .unavailable(let reason): debug(&scan, "AI PHOTO READING skipped: \(reason).")
+        case .failed(let reason): debug(&scan, "AI PHOTO READING failed: \(reason).")
         }
-        return scan
+        return false
+    }
+
+    private func acceptCloudReading(into scan: inout ReceiptScan, evidence: [String]) async throws {
+        switch try await PrivateCloudReceiptReader().read(text: scan.text) {
+        case .read(let proposals):
+            let lines = ReceiptImageProposalRules.lines(proposals, text: scan.text)
+            guard ReceiptModelReadingCheck.accepts(lines, text: scan.text, evidence: evidence) else {
+                debug(&scan, "PCC READING rejected: \(proposals.count) items didn't add up or used amounts not printed on the receipt.")
+                return
+            }
+            scan.lines = lines
+            scan.extractionMessage = "Apple Private Cloud Compute read these items from the receipt text, and they add up to the totals printed on the receipt. Check them before saving."
+            debug(&scan, "PCC READING accepted: \(lines.count) items add up and every amount is backed by printed numbers.")
+        case .off: debug(&scan, "PCC READING off.")
+        case .unavailable(let reason): debug(&scan, "PCC READING skipped: \(reason).")
+        case .limitReached:
+            scan.extractionMessage = (scan.extractionMessage.map { $0 + " " } ?? "") + "Today's Private Cloud Compute limit is used up, so only on-device reading was used."
+            debug(&scan, "PCC READING skipped: daily limit reached.")
+        case .failed(let reason): debug(&scan, "PCC READING failed: \(reason).")
+        }
+    }
+
+    private func debug(_ scan: inout ReceiptScan, _ line: String) {
+        #if RECEIPT_DEBUG
+        scan.debugOutput += "\n" + line
+        #endif
     }
 }
