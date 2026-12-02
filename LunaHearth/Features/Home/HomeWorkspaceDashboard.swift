@@ -33,6 +33,9 @@ struct HomeWorkspaceDashboard: View {
                         NavigationLink { PurchaseHistoryView() } label: {
                             card("Purchases", detail: "Your purchase history", symbol: "bag", color: AppTheme.slate)
                         }.accessibilityIdentifier("home.purchases")
+                        NavigationLink { MoiNotebookView() } label: {
+                            card("Moi notebook", detail: "Gifts received & given at functions", symbol: "gift", color: AppTheme.clay)
+                        }.accessibilityIdentifier("home.moi")
                         if let homeID = repository.household?.id {
                             HomeSetupGuideCard(householdID: homeID) { showingSetup = true }
                         }

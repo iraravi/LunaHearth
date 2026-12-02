@@ -29,6 +29,9 @@ final class LocalHouseholdRepository: HouseholdRepository {
     private(set) var maintenance: [MaintenancePlan] = []
     private(set) var history: [MaintenanceHistory] = []
     private(set) var documents: [DocumentRecord] = []
+    private(set) var moiFunctions: [MoiFunction] = []
+    private(set) var moiPeople: [MoiPerson] = []
+    private(set) var moiEntries: [MoiEntry] = []
 
     init(container: ModelContainer) {
         context = ModelContext(container)
@@ -55,6 +58,9 @@ final class LocalHouseholdRepository: HouseholdRepository {
         let plans = try context.fetch(FetchDescriptor<MaintenancePlan>()).filter { $0.householdID == id }
         let completions = try context.fetch(FetchDescriptor<MaintenanceHistory>()).filter { $0.householdID == id }
         let files = try context.fetch(FetchDescriptor<DocumentRecord>()).filter { $0.householdID == id }
+        let functions = try context.fetch(FetchDescriptor<MoiFunction>()).filter { $0.householdID == id }
+        let moiPeopleList = try context.fetch(FetchDescriptor<MoiPerson>()).filter { $0.householdID == id }
+        let moiLines = try context.fetch(FetchDescriptor<MoiEntry>()).filter { $0.householdID == id }
         let deliverySettings = try context.fetch(FetchDescriptor<ReminderDeliverySettings>()).first { $0.householdID == id }
         let deliveryLinks = try context.fetch(FetchDescriptor<ReminderDeliveryLink>()).filter { $0.householdID == id }
         // Existing scaffold meals have only an instant. Preserve the calendar day visible on
@@ -99,6 +105,9 @@ final class LocalHouseholdRepository: HouseholdRepository {
         maintenance = plans.sorted { ($0.nextDueAt ?? .distantFuture) < ($1.nextDueAt ?? .distantFuture) }
         history = completions.sorted { $0.completedAt > $1.completedAt }
         documents = files
+        moiFunctions = functions.sorted { $0.day == $1.day ? $0.createdAt > $1.createdAt : $0.day > $1.day }
+        moiPeople = moiPeopleList.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        moiEntries = moiLines.sorted { $0.createdAt < $1.createdAt }
     }
 
     func makeBackup(refresh: Bool = true) throws -> HouseholdBackup {
@@ -107,11 +116,12 @@ final class LocalHouseholdRepository: HouseholdRepository {
 
     /// Records shared through iCloud. Document files and room scans stay on this device: they
     /// are not sync records, and a room's local scan path survives incoming room updates.
+    /// The moi notebook is private to this device and its backups; it is never family-synced.
     func makeSyncSnapshot(refresh: Bool = true) throws -> HouseholdBackup {
-        try makeRecordBackup(refresh: refresh, includingFiles: true)
+        try makeRecordBackup(refresh: refresh, includingFiles: true, includingMoi: false)
     }
 
-    func makeRecordBackup(refresh: Bool = true, includingFiles: Bool) throws -> HouseholdBackup {
+    func makeRecordBackup(refresh: Bool = true, includingFiles: Bool, includingMoi: Bool = true) throws -> HouseholdBackup {
         if refresh { try reload() }
         guard let household else { throw BackupError.invalidBackup }
         guard includingFiles || (documents.isEmpty && rooms.allSatisfy({ $0.roomPlanAssetPath == nil })) else {
@@ -133,6 +143,11 @@ final class LocalHouseholdRepository: HouseholdRepository {
         records += try warranties.map { try BackupCodec.record($0) }
         records += try maintenance.map { try BackupCodec.record($0) }
         records += try history.map { try BackupCodec.record($0) }
+        if includingMoi {
+            records += try moiFunctions.map { try BackupCodec.record($0) }
+            records += try moiPeople.map { try BackupCodec.record($0) }
+            records += try moiEntries.map { try BackupCodec.record($0) }
+        }
         let backup = HouseholdBackup(version: 1, householdID: household.id, name: household.name, savedAt: .now, records: records)
         try BackupCodec.validate(backup)
         return backup
@@ -440,6 +455,9 @@ final class LocalHouseholdRepository: HouseholdRepository {
     func resetLocalData() throws {
         guard try context.fetchCount(FetchDescriptor<HouseholdSyncConfiguration>()) == 0 else { throw HouseholdSharingError.resetBlocked }
         try commit {
+            try context.delete(model: MoiEntry.self)
+            try context.delete(model: MoiPerson.self)
+            try context.delete(model: MoiFunction.self)
             try context.delete(model: MaintenanceHistory.self)
             try context.delete(model: DocumentRecord.self)
             try context.delete(model: MaintenancePlan.self)

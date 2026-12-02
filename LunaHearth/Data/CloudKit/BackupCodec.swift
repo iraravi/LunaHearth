@@ -420,6 +420,88 @@ private struct HouseholdExpenseBackupValue: Codable, Sendable {
     }
 }
 
+private struct MoiFunctionBackupValue: Codable, Sendable {
+    let id: UUID
+    let householdID: UUID
+    let name: String
+    let kindRawValue: String
+    let day: String
+    let place: String?
+    let hostedByUs: Bool
+    let currencyCode: String
+    let notes: String?
+    let createdAt: Date
+    let modifiedAt: Date
+    @MainActor init(_ model: MoiFunction) {
+        id = model.id; householdID = model.householdID; name = model.name; kindRawValue = model.kindRawValue
+        day = model.day; place = model.place; hostedByUs = model.hostedByUs; currencyCode = model.currencyCode
+        notes = model.notes; createdAt = model.createdAt; modifiedAt = model.modifiedAt
+    }
+    @MainActor func insert(into context: ModelContext) throws {
+        let targetID = id
+        let model = try context.fetch(FetchDescriptor<MoiFunction>(predicate: #Predicate { $0.id == targetID })).first
+            ?? MoiFunction(id: id, householdID: householdID, name: name, kindRawValue: kindRawValue, day: day,
+                           hostedByUs: hostedByUs, currencyCode: currencyCode)
+        model.householdID = householdID; model.name = name; model.kindRawValue = kindRawValue; model.day = day
+        model.place = place; model.hostedByUs = hostedByUs; model.currencyCode = currencyCode; model.notes = notes
+        model.createdAt = createdAt; model.modifiedAt = modifiedAt
+        if model.modelContext == nil { context.insert(model) }
+    }
+}
+private struct MoiPersonBackupValue: Codable, Sendable {
+    let id: UUID
+    let householdID: UUID
+    let name: String
+    let village: String?
+    let relation: String?
+    let nextFunctionDay: String?
+    let nextFunctionName: String?
+    let notes: String?
+    let createdAt: Date
+    let modifiedAt: Date
+    @MainActor init(_ model: MoiPerson) {
+        id = model.id; householdID = model.householdID; name = model.name; village = model.village
+        relation = model.relation; nextFunctionDay = model.nextFunctionDay; nextFunctionName = model.nextFunctionName
+        notes = model.notes; createdAt = model.createdAt; modifiedAt = model.modifiedAt
+    }
+    @MainActor func insert(into context: ModelContext) throws {
+        let targetID = id
+        let model = try context.fetch(FetchDescriptor<MoiPerson>(predicate: #Predicate { $0.id == targetID })).first
+            ?? MoiPerson(id: id, householdID: householdID, name: name, village: village)
+        model.householdID = householdID; model.name = name; model.village = village; model.relation = relation
+        model.nextFunctionDay = nextFunctionDay; model.nextFunctionName = nextFunctionName; model.notes = notes
+        model.createdAt = createdAt; model.modifiedAt = modifiedAt
+        if model.modelContext == nil { context.insert(model) }
+    }
+}
+private struct MoiEntryBackupValue: Codable, Sendable {
+    let id: UUID
+    let householdID: UUID
+    let functionID: UUID
+    let personID: UUID
+    let amountMinorUnits: Int
+    let currencyCode: String
+    let giftItem: String?
+    let notes: String?
+    let createdAt: Date
+    let modifiedAt: Date
+    @MainActor init(_ model: MoiEntry) {
+        id = model.id; householdID = model.householdID; functionID = model.functionID; personID = model.personID
+        amountMinorUnits = model.amountMinorUnits; currencyCode = model.currencyCode; giftItem = model.giftItem
+        notes = model.notes; createdAt = model.createdAt; modifiedAt = model.modifiedAt
+    }
+    @MainActor func insert(into context: ModelContext) throws {
+        let targetID = id
+        let model = try context.fetch(FetchDescriptor<MoiEntry>(predicate: #Predicate { $0.id == targetID })).first
+            ?? MoiEntry(id: id, householdID: householdID, functionID: functionID, personID: personID,
+                        amountMinorUnits: amountMinorUnits, currencyCode: currencyCode)
+        model.householdID = householdID; model.functionID = functionID; model.personID = personID
+        model.amountMinorUnits = amountMinorUnits; model.currencyCode = currencyCode; model.giftItem = giftItem
+        model.notes = notes; model.createdAt = createdAt; model.modifiedAt = modifiedAt
+        if model.modelContext == nil { context.insert(model) }
+    }
+}
+
 private struct GroceryItemBackupValue: Codable, Sendable {
     let id: UUID
     let householdID: UUID
@@ -635,6 +717,15 @@ private struct InventoryItemBackupValue: Codable, Sendable {
     static func record(_ model: MealPlanEntry) throws -> BackupRecord {
         BackupRecord(id: model.id, householdID: model.householdID, kind: "MealPlanEntry", createdAt: model.createdAt, modifiedAt: model.modifiedAt, payload: try encode(MealPlanEntryBackupValue(model)))
     }
+    static func record(_ model: MoiFunction) throws -> BackupRecord {
+        BackupRecord(id: model.id, householdID: model.householdID, kind: "MoiFunction", createdAt: model.createdAt, modifiedAt: model.modifiedAt, payload: try encode(MoiFunctionBackupValue(model)))
+    }
+    static func record(_ model: MoiPerson) throws -> BackupRecord {
+        BackupRecord(id: model.id, householdID: model.householdID, kind: "MoiPerson", createdAt: model.createdAt, modifiedAt: model.modifiedAt, payload: try encode(MoiPersonBackupValue(model)))
+    }
+    static func record(_ model: MoiEntry) throws -> BackupRecord {
+        BackupRecord(id: model.id, householdID: model.householdID, kind: "MoiEntry", createdAt: model.createdAt, modifiedAt: model.modifiedAt, payload: try encode(MoiEntryBackupValue(model)))
+    }
     static func snapshot(householdID: UUID, records: [BackupRecord]) throws -> HouseholdBackup {
         guard let home = records.first(where: { $0.id == householdID && $0.kind == "Household" }) else { throw BackupError.invalidBackup }
         let name = try JSONDecoder().decode(HouseholdBackupValue.self, from: home.payload).name
@@ -783,6 +874,34 @@ private struct InventoryItemBackupValue: Codable, Sendable {
                 try WeeklyMealRules.validateAmounts(value.ingredientAmountsPerServing ?? [:], names: value.ingredientNames ?? [])
                 try MealCookingRules.validate(servings: value.servings ?? 2, ingredients: value.ingredientNames ?? [], steps: value.preparationSteps ?? [])
                 guard value.id == record.id, value.householdID == backup.householdID, abs(value.createdAt.timeIntervalSince(record.createdAt)) < 0.002, abs(value.modifiedAt.timeIntervalSince(record.modifiedAt)) < 0.002 else { throw BackupError.invalidBackup }
+            case "MoiFunction":
+                let value = try JSONDecoder().decode(MoiFunctionBackupValue.self, from: record.payload)
+                guard value.id == record.id, value.householdID == backup.householdID,
+                      abs(value.createdAt.timeIntervalSince(record.createdAt)) < 0.002,
+                      abs(value.modifiedAt.timeIntervalSince(record.modifiedAt)) < 0.002,
+                      MoiFunctionKind(rawValue: value.kindRawValue) != nil, ShoppingEntryRules.date(for: value.day) != nil,
+                      ExpenseRules.currencies.contains(value.currencyCode),
+                      (value.place?.count ?? 0) <= MoiRules.maxText, (value.notes?.count ?? 0) <= MoiRules.maxNotes else { throw BackupError.invalidBackup }
+                _ = try HouseholdRules.requiredName(value.name)
+            case "MoiPerson":
+                let value = try JSONDecoder().decode(MoiPersonBackupValue.self, from: record.payload)
+                guard value.id == record.id, value.householdID == backup.householdID,
+                      abs(value.createdAt.timeIntervalSince(record.createdAt)) < 0.002,
+                      abs(value.modifiedAt.timeIntervalSince(record.modifiedAt)) < 0.002,
+                      [value.village, value.relation, value.nextFunctionName].allSatisfy({ ($0?.count ?? 0) <= MoiRules.maxText }),
+                      (value.notes?.count ?? 0) <= MoiRules.maxNotes,
+                      value.nextFunctionDay.map({ ShoppingEntryRules.date(for: $0) != nil }) ?? true else { throw BackupError.invalidBackup }
+                _ = try HouseholdRules.requiredName(value.name)
+            case "MoiEntry":
+                let value = try JSONDecoder().decode(MoiEntryBackupValue.self, from: record.payload)
+                guard value.id == record.id, value.householdID == backup.householdID,
+                      abs(value.createdAt.timeIntervalSince(record.createdAt)) < 0.002,
+                      abs(value.modifiedAt.timeIntervalSince(record.modifiedAt)) < 0.002,
+                      value.amountMinorUnits >= 0, value.amountMinorUnits <= 999_999_999_900,
+                      value.amountMinorUnits > 0 || !(value.giftItem ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      ExpenseRules.currencies.contains(value.currencyCode),
+                      (value.giftItem?.count ?? 0) <= MoiRules.maxText, (value.notes?.count ?? 0) <= MoiRules.maxNotes,
+                      kinds[value.functionID] == "MoiFunction", kinds[value.personID] == "MoiPerson" else { throw BackupError.invalidBackup }
             default: throw BackupError.invalidBackup
             }
         }
@@ -805,6 +924,9 @@ private struct InventoryItemBackupValue: Codable, Sendable {
         case "HouseholdExpense": try JSONDecoder().decode(HouseholdExpenseBackupValue.self, from: record.payload).insert(into: context)
         case "GroceryItem": try JSONDecoder().decode(GroceryItemBackupValue.self, from: record.payload).insert(into: context)
         case "MealPlanEntry": try JSONDecoder().decode(MealPlanEntryBackupValue.self, from: record.payload).insert(into: context)
+        case "MoiFunction": try JSONDecoder().decode(MoiFunctionBackupValue.self, from: record.payload).insert(into: context)
+        case "MoiPerson": try JSONDecoder().decode(MoiPersonBackupValue.self, from: record.payload).insert(into: context)
+        case "MoiEntry": try JSONDecoder().decode(MoiEntryBackupValue.self, from: record.payload).insert(into: context)
         default: throw BackupError.invalidBackup
         }
     }

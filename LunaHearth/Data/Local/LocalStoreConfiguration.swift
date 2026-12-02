@@ -8,7 +8,8 @@ enum LocalStoreConfiguration {
             GroceryItem.self, InventoryItem.self, HouseholdExpense.self, PurchaseEntry.self, ShoppingStore.self, MealPlanEntry.self, HomeFloor.self, Room.self, HomeAsset.self,
             Warranty.self, MaintenancePlan.self, MaintenanceHistory.self, DocumentRecord.self,
             ReminderDeliverySettings.self, ReminderDeliveryLink.self, CalendarDeliveryLink.self,
-            HouseholdSyncConfiguration.self, HouseholdSyncBaseline.self, ActiveHouseholdSelection.self
+            HouseholdSyncConfiguration.self, HouseholdSyncBaseline.self, ActiveHouseholdSelection.self,
+            MoiFunction.self, MoiPerson.self, MoiEntry.self
         ])
     }
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {

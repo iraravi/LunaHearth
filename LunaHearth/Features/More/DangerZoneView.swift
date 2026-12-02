@@ -46,7 +46,7 @@ struct DangerZoneView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }.navigationTitle("Danger Zone").navigationBarTitleDisplayMode(.inline)
-            .sheet(item: $preview) { item in CleanupConfirmationView(preview: item) { status = "\(item.scope.rawValue) cleared from this household.\(repository.syncConfiguration?.enabled == true ? " iCloud changes will sync when connected." : "")" } }
+            .sheet(item: $preview) { item in CleanupConfirmationView(preview: item) { status = "\(item.scope.rawValue) cleared from this household.\(repository.syncConfiguration?.enabled == true && item.scope != .moi ? " iCloud changes will sync when connected." : "")" } }
             .alert("Delete all local homes?", isPresented: $showingReset) {
                 TextField("Type DELETE", text: $resetConfirmation)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
