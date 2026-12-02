@@ -31,6 +31,8 @@ enum MoiSettings {
 struct MoiLockGate<Content: View>: View {
     @AppStorage(MoiSettings.lockKey) private var lockOn = false
     @Environment(\.scenePhase) private var scenePhase
+    /// True when the gate fills a whole screen rather than sitting inside a padded scroll view.
+    var standalone = false
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -45,6 +47,9 @@ struct MoiLockGate<Content: View>: View {
                     Button("Unlock", systemImage: "faceid") { Task { _ = await MoiUnlock.shared.unlock() } }
                         .hearthGlassButton(prominent: true).accessibilityIdentifier("moi.unlock")
                 }.frame(maxWidth: .infinity).functionCard(padding: 24)
+                    .padding(standalone ? 20 : 0).frame(maxWidth: 640)
+                    .frame(maxWidth: .infinity, maxHeight: standalone ? .infinity : nil, alignment: .top)
+                    .background(standalone ? AppTheme.canvas : .clear)
             }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .background { MoiUnlock.shared.unlocked = false } }

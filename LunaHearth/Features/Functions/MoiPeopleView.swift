@@ -3,22 +3,55 @@ import SwiftUI
 /// Everyone in the moi notebook: what we received, what we gave, what is still to give back.
 struct MoiPeopleView: View {
     @Environment(LocalHouseholdRepository.self) private var repository
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage("functions.peopleSort") private var sortRaw = MoiPeopleSort.name.rawValue
     @State private var search = ""
-    @State private var onlyOwing = false
+    @State private var filter = MoiPeopleFilter.everyone
+    @State private var width: CGFloat = 0
+
+    private var filterPicker: some View {
+        Picker("Show", selection: $filter) {
+            ForEach(MoiPeopleFilter.allCases) { Text($0.label).tag($0) }
+        }.accessibilityIdentifier("moi.people.filter")
+    }
+
+    private var sort: MoiPeopleSort { MoiPeopleSort(rawValue: sortRaw) ?? .name }
+    private var wide: Bool { FunctionLayout.isWide(width: width, accessibilityText: typeSize.isAccessibilitySize) }
 
     var body: some View {
-        let ledger = repository.moiLedger.filter { MoiRules.matches(search, person: $0.person) && (!onlyOwing || $0.owesReturn) }
+        let ledger = MoiRules.arrangePeople(repository.moiLedger.filter { MoiRules.matches(search, person: $0.person) },
+                                            filter: filter, sort: sort)
         ScrollView {
             MoiLockGate {
             VStack(alignment: .leading, spacing: 16) {
-                Picker("Show", selection: $onlyOwing) {
-                    Text("Everyone").tag(false)
-                    Text("To give back").tag(true)
-                }.pickerStyle(.segmented).accessibilityIdentifier("moi.people.filter")
+                HStack(spacing: 8) {
+                    // Segments on roomy screens, a menu on small phones and with large text.
+                    ViewThatFits(in: .horizontal) {
+                        filterPicker.pickerStyle(.segmented).fixedSize()
+                        HStack { filterPicker.pickerStyle(.menu); Spacer(minLength: 0) }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    Menu {
+                        Picker("Sort", selection: $sortRaw) { ForEach(MoiPeopleSort.allCases) { Text($0.label).tag($0.rawValue) } }
+                    } label: {
+                        Label("Sort", systemImage: "arrow.up.arrow.down").labelStyle(.iconOnly).frame(width: 44, height: 44)
+                    }.accessibilityLabel("Sort, \(sort.label)").accessibilityIdentifier("moi.people.sort")
+                }
                 if ledger.isEmpty {
-                    Text(search.isEmpty ? (onlyOwing ? "Nothing waiting to be given back." : "People appear here after you write their moi.")
-                                        : "No one by that name or village.")
+                    Text(!search.isEmpty ? "No one by that name or village."
+                         : filter == .toGiveBack ? "Nothing waiting to be given back."
+                         : filter == .gaveMore ? "No one you gave more than they gave you."
+                         : "People appear here after you write their moi.")
                         .font(.subheadline).foregroundStyle(.secondary)
+                } else if wide {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                        ForEach(ledger) { row in
+                            NavigationLink { MoiPersonView(personID: row.id) } label: {
+                                MoiPersonRow(row: row, showsNextFunction: true).frame(maxHeight: .infinity, alignment: .top)
+                            }.buttonStyle(.plain)
+                                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                                .accessibilityIdentifier("moi.person.\(row.person.name)")
+                        }
+                    }
                 } else {
                     LazyVStack(spacing: 0) {
                         ForEach(ledger) { row in
@@ -31,8 +64,9 @@ struct MoiPeopleView: View {
                 Text("To give back is what they gave you, less what you have given them and anything marked as given back. You decide what to give.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
+            }.padding(20).frame(maxWidth: wide ? 1100 : 900).frame(maxWidth: .infinity)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("People").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Name, village or phone")

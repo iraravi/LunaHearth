@@ -56,9 +56,10 @@ struct MoiNotebookImportView: View {
         } header: { Text("One entry per line") } footer: {
             Text("Name, village, amount, gift. For example:\nMurugan, Melur, 1001\nLakshmi, Madurai, 501, silver lamp")
         }
+        let photoLabel = reading ? "Reading the page…" : "Read a photo of the page"
         Section {
             PhotosPicker(selection: $photo, matching: .images) {
-                Label(reading ? "Reading the page…" : "Read a photo of the page", systemImage: "text.viewfinder")
+                Label(photoLabel, systemImage: "text.viewfinder")
             }.disabled(reading).accessibilityIdentifier("moi.notebook.photo")
         } footer: {
             Text("Read on this phone; the photo is not kept or sent anywhere. Handwriting is often misread, so check every line.")

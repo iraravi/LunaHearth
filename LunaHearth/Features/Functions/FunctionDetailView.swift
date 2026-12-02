@@ -9,6 +9,14 @@ struct FunctionDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(MoiSettings.lockKey) private var moiLocked = false
     @State private var editing = false
+    @State private var writingMoi = false
+    @State private var addingGuest = false
+    @State private var addingTask: EntryDraft?
+    @State private var addingSpending = false
+    @State private var width: CGFloat = 0
+
+    private var wide: Bool { FunctionLayout.isWide(width: width, accessibilityText: typeSize.isAccessibilitySize) }
+    private var moiHidden: Bool { moiLocked && !MoiUnlock.shared.unlocked }
 
     var body: some View {
         if let model = repository.function(functionID) {
@@ -22,8 +30,105 @@ struct FunctionDetailView: View {
 
     private func content(_ function: FunctionRecord, model: FamilyFunction) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header(function, model: model)
+            Group {
+                if wide {
+                    HStack(alignment: .top, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 16) {
+                            header(function, model: model)
+                            quickActions(function)
+                            readiness(function)
+                            notes(function)
+                        }.frame(maxWidth: .infinity)
+                        VStack(alignment: .leading, spacing: 16) { parts(function) }.frame(maxWidth: .infinity)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 16) {
+                        header(function, model: model)
+                        quickActions(function)
+                        readiness(function)
+                        parts(function)
+                        notes(function)
+                    }
+                }
+            }.padding(20).frame(maxWidth: wide ? 1100 : 900).frame(maxWidth: .infinity)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .navigationTitle(function.name).navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Edit function", systemImage: "pencil") { editing = true }.accessibilityIdentifier("function.edit")
+            }
+        }
+        .sheet(isPresented: $editing) { FunctionEditor(function: model) }
+        .sheet(isPresented: $writingMoi) { MoiQuickEntryView(functionID: function.id).presentationSizing(.page) }
+        .sheet(isPresented: $addingGuest) { GuestEditor(functionID: function.id) }
+        .sheet(item: $addingTask) { QuickAddView(draft: $0) }
+        .sheet(isPresented: $addingSpending) { ExpenseEditor(currency: function.currency, functionID: function.id) }
+    }
+
+    @ViewBuilder private func notes(_ function: FunctionRecord) -> some View {
+        if !function.notes.isEmpty { Text(function.notes).font(.subheadline).foregroundStyle(.secondary) }
+    }
+
+    /// The jobs people reach for most on the day, one tap away.
+    private func quickActions(_ function: FunctionRecord) -> some View {
+        let columns = [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 140), spacing: 10)]
+        return LazyVGrid(columns: columns, spacing: 10) {
+            if function.moiEnabled && !moiHidden {
+                quickAction(function.hostedByUs ? "Write moi" : "Moi given", symbol: "square.and.pencil", id: "function.quick.moi", prominent: true) { writingMoi = true }
+            }
+            if function.hostedByUs {
+                quickAction("Add guest", symbol: "person.badge.plus", id: "function.quick.guest") { addingGuest = true }
+                quickAction("Add job", symbol: "checklist", id: "function.quick.task") {
+                    var draft = EntryDraft(kind: .task, date: FunctionRules.date(day: function.day, minutes: nil) ?? .now)
+                    draft.functionID = function.id
+                    addingTask = draft
+                }
+            }
+            quickAction("Add spending", symbol: "banknote", id: "function.quick.spending") { addingSpending = true }
+        }
+    }
+
+    private func quickAction(_ title: String, symbol: String, id: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }.hearthGlassButton(prominent: prominent).accessibilityIdentifier(id)
+    }
+
+    @ViewBuilder private func readiness(_ function: FunctionRecord) -> some View {
+        if function.hostedByUs {
+            let tasks = repository.functionTasks.filter { $0.functionID == function.id }
+            let lines = FunctionRules.progress(tasksDone: tasks.filter(\.isCompleted).count, tasksTotal: tasks.count,
+                                               guests: FunctionRules.guestSummary(repository.guestRecords(for: function.id)),
+                                               returnGiftsPlanned: function.returnGiftsPlanned,
+                                               spent: FunctionRules.spent(repository.functionSpending(function.id)),
+                                               budget: function.budget, currency: function.currency)
+            if !lines.isEmpty {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Getting ready").font(.headline).accessibilityAddTraits(.isHeader)
+                    ForEach(lines) { line in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(line.title).font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(line.over ? AppTheme.clay : .primary)
+                                Spacer(minLength: 8)
+                                Text(line.detail).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            ProgressView(value: line.fraction).tint(line.over ? AppTheme.clay : AppTheme.accent)
+                                .accessibilityHidden(true)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("function.progress.\(line.id)")
+                    }
+                }.functionCard(padding: 18)
+            }
+        }
+    }
+
+    @ViewBuilder private func parts(_ function: FunctionRecord) -> some View {
                 if function.hostedByUs { plan(function) }
                 if function.moiEnabled { moiLink(function) }
                 VStack(spacing: 0) {
@@ -42,17 +147,6 @@ struct FunctionDetailView: View {
                         }.buttonStyle(.plain).accessibilityIdentifier("function.vendors")
                     }
                 }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
-                if !function.notes.isEmpty { Text(function.notes).font(.subheadline).foregroundStyle(.secondary) }
-            }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
-        }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
-        .navigationTitle(function.name).navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Edit function", systemImage: "pencil") { editing = true }.accessibilityIdentifier("function.edit")
-            }
-        }
-        .sheet(isPresented: $editing) { FunctionEditor(function: model) }
     }
 
     private func header(_ function: FunctionRecord, model: FamilyFunction) -> some View {
@@ -63,6 +157,12 @@ struct FunctionDetailView: View {
                     .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                 Label(FunctionRules.whenLabel(function), systemImage: "clock").font(.subheadline)
                     .accessibilityIdentifier("function.when")
+                if let countdown = FunctionRules.countdown(day: function.day, today: HouseholdDay(.now).key) {
+                    Text(countdown).font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.accent)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(AppTheme.accent.opacity(0.15), in: Capsule())
+                        .accessibilityIdentifier("function.countdown")
+                }
                 if !function.venue.isEmpty { Label(function.venue, systemImage: "mappin.and.ellipse").font(.subheadline) }
                 if !function.hosts.isEmpty { Label("Hosted by \(function.hosts)", systemImage: "person.2").font(.subheadline) }
                 HStack(spacing: 10) {
@@ -119,7 +219,7 @@ struct FunctionDetailView: View {
         guard summary.count > 0 else { return function.hostedByUs ? "Write each moi as it comes in" : "Write what you gave" }
         let count = "\(summary.count) \(summary.count == 1 ? "entry" : "entries")"
         // Amounts stay off this screen while the lock is on.
-        if moiLocked, !MoiUnlock.shared.unlocked { return count }
+        if moiHidden { return count }
         return summary.totals.isEmpty ? count : "\(count) · \(MoiRules.moneyList(summary.totals))"
     }
 

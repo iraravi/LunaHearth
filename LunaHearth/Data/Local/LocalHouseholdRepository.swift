@@ -284,7 +284,7 @@ final class LocalHouseholdRepository: HouseholdRepository {
             try FeatureAccess.require(.shoppingAssignments)
         }
         try draft.validate()
-        if draft.kind == .meal { try WeeklyMealRules.validateAmounts(draft.mealAmountsPerServing.filter { MealCookingRules.lines(draft.mealIngredients).contains($0.key) }, names: MealCookingRules.lines(draft.mealIngredients)); try MealCookingRules.validate(servings: draft.mealServings, ingredients: MealCookingRules.lines(draft.mealIngredients), steps: MealCookingRules.lines(draft.mealSteps)) }
+        if draft.kind == .meal { try WeeklyMealRules.validateAmounts(draft.mealAmountsPerServing.filter { MealCookingRules.lines(draft.mealIngredients).contains($0.key) }, names: MealCookingRules.lines(draft.mealIngredients)); try MealCookingRules.validate(servings: draft.mealServings, ingredients: MealCookingRules.lines(draft.mealIngredients), steps: MealCookingRules.lines(draft.mealSteps), maxServings: MealCookingRules.maxServings(forFunction: draft.functionID != nil)) }
         if draft.kind == .grocery, !draft.allowDuplicateShoppingItem, duplicateShoppingItem(draft.title, excluding: draft.recordID, functionID: draft.functionID) != nil { throw ShoppingEntryError.duplicateItem }
         if let functionID = draft.functionID {
             guard [.task, .grocery, .meal].contains(draft.kind), functions.contains(where: { $0.id == functionID }) else { throw HouseholdValidation.invalidReference }

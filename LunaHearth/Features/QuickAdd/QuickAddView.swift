@@ -294,7 +294,8 @@ struct QuickAddView: View {
         if draft.kind == .meal {
             Section {
                 DatePicker("Day", selection: $draft.date, displayedComponents: .date)
-                Stepper("Servings: \(draft.mealServings)", value: $draft.mealServings, in: 1...20)
+                Stepper("Servings: \(draft.mealServings)", value: $draft.mealServings,
+                        in: 1...MealCookingRules.maxServings(forFunction: draft.functionID != nil), step: draft.functionID == nil ? 1 : 10)
                 TextField("Ingredient names · one per line", text: $draft.mealIngredients, axis: .vertical).focused($focusedField, equals: .ingredients).lineLimit(3...8).accessibilityIdentifier("meal.ingredients")
                 DisclosureGroup("Amounts per serving · optional") {
                     Text("For one person. Use g, kg, oz, lb, ml, l or pieces. Leave blank if unknown; weekly shopping will ask you to check.").font(.footnote).foregroundStyle(.secondary)

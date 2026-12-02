@@ -193,6 +193,7 @@
 		7C5791B7C36AB59A481210C5 /* VisionReceiptScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20E4D8D6D794827A9FCD27D /* VisionReceiptScanner.swift */; };
 		7C58DC1D7C5974BFCA371834 /* UITestPlanningService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5541F5CBBCEE660E878990AB /* UITestPlanningService.swift */; };
 		7D687F48E5C91676A627DEFA /* AIAvailabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 668B298C8F24E3E0065E353C /* AIAvailabilityTests.swift */; };
+		7FC77D8C53AD9058388ADA13 /* MoiInsights.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ABB21F4067472CB44079D57 /* MoiInsights.swift */; };
 		8068605C24D2AD8987191829 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11F19B3BC86B6F988E1A64ED /* RootTabView.swift */; };
 		810CA960326BFF4450E43368 /* DangerZoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD042B01FF789E2CF28EFBA /* DangerZoneView.swift */; };
 		81EA0B14CE82C17CCC0CE018 /* ShoppingFormStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA8EB1F74D5FFB058EDE0FA6 /* ShoppingFormStyle.swift */; };
@@ -284,6 +285,7 @@
 		B831D5EE9D1446DF02F6AC9E /* FunctionMoneyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 953D4DDCD2E6860F5F3ED744 /* FunctionMoneyViews.swift */; };
 		B87C313F79DE1E92CEB4E3E8 /* LocalHouseholdRepository+Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E170550A79817176986EA12 /* LocalHouseholdRepository+Reminders.swift */; };
 		B8E02435ECF6A8CD58DC5BDE /* HomeWorkspaceDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47423F638027A6E472462D12 /* HomeWorkspaceDashboard.swift */; };
+		B942EDF6ABF5143C4079737B /* FunctionInsightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45FD18ED88E823442994CAB8 /* FunctionInsightTests.swift */; };
 		BA2620B16E48A0A051D62FE0 /* CostcoReceiptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C78AF7D163A1637AB62761 /* CostcoReceiptTests.swift */; };
 		BAA85858312F7D160F9BFE45 /* ShoppingListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADB02C7C43A2F3466EA1A5A5 /* ShoppingListView.swift */; };
 		BC7EEAFDC1C757FA8A317067 /* HomeEntranceState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 156C3A9D96489125A32FD021 /* HomeEntranceState.swift */; };
@@ -490,6 +492,7 @@
 		16BE01B6E986B26FE18D92F8 /* ReceiptImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptImport.swift; sourceTree = "<group>"; };
 		1854C57CE3F1B90A6BCB5BB2 /* BackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupTests.swift; sourceTree = "<group>"; };
 		18B66DC9613CE12BB3339B2A /* CloudSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncService.swift; sourceTree = "<group>"; };
+		1ABB21F4067472CB44079D57 /* MoiInsights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoiInsights.swift; sourceTree = "<group>"; };
 		1B709BBC91F5AFC33CEE2ACB /* ReceiptImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptImportTests.swift; sourceTree = "<group>"; };
 		1BC6C6347B9AE1E99A1F4667 /* MoiQuickEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoiQuickEntryView.swift; sourceTree = "<group>"; };
 		1D02BBAB6934802DC3AF389A /* ReceiptLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptLayoutTests.swift; sourceTree = "<group>"; };
@@ -549,6 +552,7 @@
 		418613D46BEC8F7FEBE8CED1 /* MealSuggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealSuggestions.swift; sourceTree = "<group>"; };
 		4251EFF23DB940BC7F8435E5 /* PrivateFoundationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateFoundationTests.swift; sourceTree = "<group>"; };
 		448A7B1C6B137BBE1125ECF2 /* LocalHouseholdRepository+ReceiptMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalHouseholdRepository+ReceiptMatching.swift"; sourceTree = "<group>"; };
+		45FD18ED88E823442994CAB8 /* FunctionInsightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FunctionInsightTests.swift; sourceTree = "<group>"; };
 		4614CAB1BEA0E9C4CEB52619 /* BackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupView.swift; sourceTree = "<group>"; };
 		4650F5D9886D99146AAA74B5 /* TodayAttentionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayAttentionTests.swift; sourceTree = "<group>"; };
 		47083DAC854DC38402EB42E1 /* ReceiptColumns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptColumns.swift; sourceTree = "<group>"; };
@@ -1250,6 +1254,7 @@
 				DB237943290938136EE4C17A /* ItemCodeReceiptDetails.swift */,
 				C3C291D28769E31EB42E608E /* MealCooking.swift */,
 				418613D46BEC8F7FEBE8CED1 /* MealSuggestions.swift */,
+				1ABB21F4067472CB44079D57 /* MoiInsights.swift */,
 				53EA505ED107115BC4DAAF2B /* MoiRules.swift */,
 				3B2EE8D6A21CD9906E4A24F3 /* PantryHingeState.swift */,
 				AA786DB87D3F0288696A08E1 /* PantryPhotoImport.swift */,
@@ -1615,6 +1620,7 @@
 				3A34481EDFB70B8C62C72D3A /* ExpenseTests.swift */,
 				5C2709B2BDEF6771CE1E1E78 /* FamilyWeekTests.swift */,
 				B360DCE5AD25591529C13345 /* ForegroundRefreshLoopTests.swift */,
+				45FD18ED88E823442994CAB8 /* FunctionInsightTests.swift */,
 				9D78BFF8074770555120FF05 /* FunctionPlannerTests.swift */,
 				B59AC5C1A5D2DA44B42C7E78 /* GroceryPerformanceTests.swift */,
 				80EB897EAEB6C8B95BBBC339 /* HomeEntranceTests.swift */,
@@ -1947,6 +1953,7 @@
 				111C252C353E6DC5DE8D77CB /* ExpenseTests.swift in Sources */,
 				E92D9699205F5CF0AE127B3A /* FamilyWeekTests.swift in Sources */,
 				1B99F1541D57C7D006E36781 /* ForegroundRefreshLoopTests.swift in Sources */,
+				B942EDF6ABF5143C4079737B /* FunctionInsightTests.swift in Sources */,
 				5B82E0D5D140D489B260B3F5 /* FunctionPlannerTests.swift in Sources */,
 				B683364334E1A467134E545A /* GroceryPerformanceTests.swift in Sources */,
 				DF2DF3B62538FCCA90D55166 /* HomeEntranceTests.swift in Sources */,
@@ -2177,6 +2184,7 @@
 				248249AEA305149A36E4F2B6 /* MealPrepReminder.swift in Sources */,
 				0DE6002ECDF1725A538C52E4 /* MealSuggestions.swift in Sources */,
 				3701C8660654DEFC386B9675 /* MoiExport.swift in Sources */,
+				7FC77D8C53AD9058388ADA13 /* MoiInsights.swift in Sources */,
 				C27D22C8FB4354C280B1F030 /* MoiNotebookImportView.swift in Sources */,
 				8F15557932DF666BFFD2BA12 /* MoiPeopleView.swift in Sources */,
 				E94CE07F5CBB96ADE9F343AB /* MoiPrivacy.swift in Sources */,

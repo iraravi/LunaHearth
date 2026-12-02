@@ -1021,7 +1021,8 @@ private struct InventoryItemBackupValue: Codable, Sendable {
                     throw BackupError.invalidBackup
                 }
                 try WeeklyMealRules.validateAmounts(value.ingredientAmountsPerServing ?? [:], names: value.ingredientNames ?? [])
-                try MealCookingRules.validate(servings: value.servings ?? 2, ingredients: value.ingredientNames ?? [], steps: value.preparationSteps ?? [])
+                try MealCookingRules.validate(servings: value.servings ?? 2, ingredients: value.ingredientNames ?? [], steps: value.preparationSteps ?? [],
+                                              maxServings: MealCookingRules.maxServings(forFunction: value.functionID != nil))
                 try functionReference(value.functionID)
                 guard value.id == record.id, value.householdID == backup.householdID, abs(value.createdAt.timeIntervalSince(record.createdAt)) < 0.002, abs(value.modifiedAt.timeIntervalSince(record.modifiedAt)) < 0.002 else { throw BackupError.invalidBackup }
             case "FamilyFunction":

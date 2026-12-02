@@ -316,14 +316,16 @@ import Testing
         try repo.add(buy)
         try repo.add(EntryDraft(kind: .grocery, title: "Milk", quantityUnit: .piece))
         #expect(throws: ShoppingEntryError.duplicateItem) { try repo.add(buy) }
-        var dish = EntryDraft(kind: .meal, title: "Sambar"); dish.functionID = wedding; dish.mealServings = 20
+        var dish = EntryDraft(kind: .meal, title: "Sambar"); dish.functionID = wedding; dish.mealServings = 150
         try repo.add(dish)
         var spend = ExpenseDraft(); spend.merchant = "Hall"; spend.amount = "25000"; spend.currency = "INR"; spend.functionID = wedding
         try repo.saveExpense(spend)
 
         #expect(repo.tasks.map(\.title) == ["Pay electricity"] && repo.functionTasks.map(\.title) == ["Book hall"])
         #expect(repo.groceries.count == 1 && repo.functionGroceries.count == 1)
-        #expect(repo.meals.isEmpty && repo.functionMeals.first?.servings == 20)
+        #expect(repo.meals.isEmpty && repo.functionMeals.first?.servings == 150)
+        var big = EntryDraft(kind: .meal, title: "Payasam"); big.mealServings = 150
+        #expect(throws: MealCookingError.invalidRecipe) { try repo.add(big) }
         #expect(repo.expenses.isEmpty && repo.expenseReportItems.isEmpty && FunctionRules.spent(repo.functionSpending(wedding)) == ["INR": 2_500_000])
         // Only home tasks go to Apple Reminders.
         #expect(repo.reminderDeliveryLinks.count == 1)

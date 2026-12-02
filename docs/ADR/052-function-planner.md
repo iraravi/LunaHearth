@@ -12,6 +12,16 @@ Moi register (South Indian custom of writing down every gift so it can be return
 
 Privacy: moi can be locked behind Face ID / passcode (LocalAuthentication, unlock lasts until the app goes to the background). Opt-in local reminders three days before the function of someone we owe show the name and function only, never amounts. Amounts never appear in widgets, the watch, notifications or Today. PDF/CSV export happens only when the person taps Share.
 
+## Register and planning aids (2026-12-02)
+
+The register sorts by order written, largest first, name or village (grouped with totals), and filters to entries to check, not given back (known givers only) or gifts; the entry number always stays the order written. Swipe or long press marks given back, edits or deletes (with confirmation). "At a glance" (folded by default, with average and largest still shown) gives givers, average, largest, most frequent amount, a single-series bar chart of amounts banded at the customary amounts, and the towns most moi came from, all in the function's main currency. Quick entry shows earlier moi with the chosen person, a suggested amount with one-tap "Use" when we are giving back (from the family's give-back rule), a warning when that person is already in this register, and Undo for the entry just saved. A function page shows a countdown, a "Getting ready" card (checklist, guests replied, return gifts, budget used or over) and quick buttons to write moi, add a guest, add a job or add spending. Functions can be shown as all, we host or we attend; People can be filtered (to give back, we gave more) and sorted (name, most to give back, most recent).
+
+Function dishes may be planned for up to 2,000 servings; home recipes keep the 1–20 limit used for pantry scaling.
+
+## Layout on iPad, iPhone Duo and other phones
+
+Layout follows available space, not device model or hinge posture (`FunctionLayout`): at 650 points or wider and without accessibility text sizes, the function list, function page, People and moi register use two columns, and quick entry places the number pad beside the name fields (iPad, an open iPhone Duo, a phone turned sideways or a wide Split View window). Below 700 points of height the number pad and amount shrink so Save stays in reach. Sheets for moi entry use page sizing on iPad. Changing size or posture re-lays out the screen without losing a draft.
+
 ## Model
 
 New normalized SwiftData entities, each with local UUID, householdID, createdAt and modifiedAt:

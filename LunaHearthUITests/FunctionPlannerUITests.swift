@@ -24,23 +24,27 @@ final class FunctionPlannerUITests: XCTestCase {
         // A planned function: guests and return gifts live inside it.
         tap("function.Priya's wedding", app: app)
         XCTAssertTrue(element("function.guests", app: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("function.countdown", app: app).label.hasPrefix("In "), element("function.countdown", app: app).label)
+        XCTAssertTrue(element("function.progress.returnGifts", app: app).exists, "Getting ready shows return gifts")
+        XCTAssertTrue(element("function.quick.guest", app: app).exists)
         capture("Function-Detail", app: app)
         tap("function.guests", app: app)
         XCTAssertTrue(element("guest.Murugan", app: app).waitForExistence(timeout: 5))
         tap("guest.returnGift.Anitha", app: app)
         XCTAssertTrue(element("guests.returnGifts", app: app).label.contains("1 given of 150"), element("guests.returnGifts", app: app).label)
         capture("Function-Guests", app: app)
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(app)
         tap("function.tasks", app: app)
         XCTAssertTrue(element("functionItems.task.Book nadaswaram", app: app).waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(app)
+        goBack(app)
 
         // A hosted function's moi register with fast entry.
         tap("function.Our housewarming", app: app)
         tap("function.moi", app: app)
         XCTAssertTrue(element("moi.function.count", app: app).waitForExistence(timeout: 5))
         XCTAssertEqual(element("moi.function.count", app: app).label, "3 entries · 1 gift")
+        XCTAssertTrue(element("moi.insights", app: app).exists, "At a glance shows once there are entries")
         tap("moi.addEntry", app: app)
         let name = app.textFields["moi.entry.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -64,13 +68,24 @@ final class FunctionPlannerUITests: XCTestCase {
         let running = element("moi.entry.runningTotal", app: app)
         XCTAssertTrue(running.label.hasPrefix("5 entries"), running.label)
         XCTAssertTrue(running.label.contains("2,455"), running.label)
+
+        // Someone already in this register is flagged, and a wrong save can be taken back.
+        name.tap(); name.typeText("Murug")
+        tap("moi.entry.suggestion.Murugan", app: app)
+        XCTAssertTrue(element("moi.entry.duplicate", app: app).waitForExistence(timeout: 5))
+        capture("Moi-Repeat", app: app)
+        tap("moi.key.1", app: app)
+        tap("moi.entry.saveNext", app: app)
+        XCTAssertTrue(running.label.hasPrefix("6 entries"), running.label)
+        tap("moi.entry.undo", app: app)
+        XCTAssertTrue(running.label.hasPrefix("5 entries"), running.label)
         tap("moi.entry.done", app: app)
 
-        XCTAssertTrue(element("moi.entry.Selvi", app: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(element("moi.entry.Kumar", app: app).exists)
+        XCTAssertTrue(reveal("moi.entry.Selvi", app: app))
+        XCTAssertTrue(reveal("moi.entry.Kumar", app: app))
         capture("Moi-Register", app: app)
-        app.navigationBars.buttons.firstMatch.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(app)
+        goBack(app)
 
         tap("moi.people", app: app)
         tap("moi.person.Selvi", app: app)
@@ -84,10 +99,33 @@ final class FunctionPlannerUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    /// The system back button sits in the navigation bar on most phones and iPads, and in a side
+    /// rail on an iPhone Duo; both carry the same identifier.
+    private func goBack(_ app: XCUIApplication) {
+        let back = app.buttons.matching(identifier: "BackButton").firstMatch
+        guard back.waitForExistence(timeout: 3) else { app.navigationBars.buttons.firstMatch.tap(); return }
+        // Scrolling can tuck the chrome away; bring it back before tapping.
+        var attempts = 0
+        while !back.isHittable && attempts < 3 { app.swipeDown(velocity: .slow); attempts += 1 }
+        back.tap()
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+
+    /// Lists load rows as they scroll in; swipes until the row exists.
+    private func reveal(_ id: String, app: XCUIApplication) -> Bool {
+        let target = element(id, app: app)
+        var attempts = 0
+        while !target.waitForExistence(timeout: 2) && attempts < 6 {
+            app.swipeUp(velocity: .slow)
+            attempts += 1
+        }
+        return target.exists
+    }
+
     /// Scrolls the foreground content until the control is hittable, then taps it.
     private func tap(_ id: String, app: XCUIApplication) {
         let target = element(id, app: app)
-        XCTAssertTrue(target.waitForExistence(timeout: 5), "Missing \(id)")
+        XCTAssertTrue(reveal(id, app: app), "Missing \(id)")
         var attempts = 0
         while !target.isHittable && attempts < 8 {
             app.swipeUp(velocity: .slow)

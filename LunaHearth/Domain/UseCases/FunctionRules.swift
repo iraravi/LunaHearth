@@ -372,3 +372,80 @@ enum FunctionRules {
         items.reduce(into: [String: Int]()) { $0[$1.currency, default: 0] += $1.signedAmount }.filter { $0.value != 0 }
     }
 }
+
+/// One line of a function's "getting ready" card.
+struct FunctionProgress: Identifiable, Equatable, Sendable {
+    let id: String
+    let title: String
+    let detail: String
+    let done: Int
+    let total: Int
+    /// True when spending went past the budget.
+    let over: Bool
+    var fraction: Double { total > 0 ? min(1, Double(done) / Double(total)) : 0 }
+}
+
+extension FunctionRules {
+    /// Whole days from `today` to `day`, both civil `yyyy-MM-dd` keys, never shifted by time zones.
+    static func daysBetween(_ today: String, _ day: String) -> Int? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        func date(_ key: String) -> Date? {
+            let parts = key.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        }
+        guard let start = date(today), let end = date(day) else { return nil }
+        return calendar.dateComponents([.day], from: start, to: end).day
+    }
+
+    static func countdown(day: String, today: String) -> String? {
+        guard let days = daysBetween(today, day) else { return nil }
+        switch days {
+        case 0: return "Today"
+        case 1: return "Tomorrow"
+        case -1: return "Yesterday"
+        case 2...: return "In \(days) days"
+        default: return "\(-days) days ago"
+        }
+    }
+
+    /// Checklist, guests, return gifts and budget for a function we host. Lines with nothing
+    /// planned yet are left out.
+    static func progress(tasksDone: Int, tasksTotal: Int, guests: GuestSummary, returnGiftsPlanned: Int?,
+                         spent: [String: Int], budget: Int?, currency: String) -> [FunctionProgress] {
+        var lines: [FunctionProgress] = []
+        if tasksTotal > 0 {
+            lines.append(FunctionProgress(id: "tasks", title: "Checklist", detail: "\(tasksDone) of \(tasksTotal) done",
+                                          done: tasksDone, total: tasksTotal, over: false))
+        }
+        let replied = guests.confirmed + guests.declined
+        if guests.families > 0 {
+            lines.append(FunctionProgress(id: "guests", title: "Guests replied", detail: "\(replied) of \(guests.families) · \(guests.confirmed) coming",
+                                          done: replied, total: guests.families, over: false))
+        }
+        if let planned = returnGiftsPlanned, planned > 0 {
+            lines.append(FunctionProgress(id: "returnGifts", title: "Return gifts", detail: "\(guests.returnGiftsGiven) of \(planned) given",
+                                          done: guests.returnGiftsGiven, total: planned, over: false))
+        }
+        if let budget, budget > 0 {
+            let used = spent[currency] ?? 0
+            let others = spent.filter { $0.key != currency }
+            let detail = "\(MoiRules.money(used, currency: currency)) of \(MoiRules.money(budget, currency: currency))"
+                + (others.isEmpty ? "" : " · also \(MoiRules.moneyList(others))")
+            lines.append(FunctionProgress(id: "budget", title: used > budget ? "Over budget" : "Budget used", detail: detail,
+                                          done: used, total: budget, over: used > budget))
+        }
+        return lines
+    }
+}
+
+/// Space-based layout for the function screens. Width is not evidence of a hinge posture: an
+/// open Duo, an iPad, a phone turned sideways and a wide Split View window all get the same columns.
+enum FunctionLayout {
+    static func isWide(width: Double, accessibilityText: Bool) -> Bool {
+        width.isFinite && width >= 650 && !accessibilityText
+    }
+    /// Small phones and phones turned sideways get a shorter number pad so Save stays in reach.
+    static func isShort(height: Double) -> Bool { height.isFinite && height > 0 && height < 700 }
+}

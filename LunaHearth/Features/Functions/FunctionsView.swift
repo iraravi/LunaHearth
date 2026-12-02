@@ -9,28 +9,51 @@ struct FunctionsView: View {
     @AppStorage(MoiSettings.remindersKey) private var remindersOn = false
     @State private var search = ""
     @State private var creating = false
+    @State private var role = FunctionRole.all
+    @State private var width: CGFloat = 0
+
+    /// Which functions the list shows: all, the ones we host or the ones we attend.
+    enum FunctionRole: String, CaseIterable, Identifiable {
+        case all, hosted, attended
+        var id: String { rawValue }
+        var label: String { self == .all ? "All" : (self == .hosted ? "We host" : "We attend") }
+    }
+
+    private var wide: Bool { FunctionLayout.isWide(width: width, accessibilityText: typeSize.isAccessibilitySize) }
 
     var body: some View {
-        let all = repository.functionRecords.filter { FunctionRules.matches(search, function: $0) }
+        let records = repository.functionRecords
+        let showsRoles = records.contains(where: \.hostedByUs) && records.contains(where: { !$0.hostedByUs })
+        let all = records.filter { function in
+            FunctionRules.matches(search, function: function)
+                && (!showsRoles || role == .all || function.hostedByUs == (role == .hosted))
+        }
         let lists = FunctionRules.ordered(all, today: HouseholdDay(.now).key)
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 intro
                 if repository.functions.isEmpty {
                     empty
+                    settings
+                } else if wide {
+                    if showsRoles { rolePicker }
+                    HStack(alignment: .top, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 24) { functionSections(lists, any: !all.isEmpty) }
+                            .frame(maxWidth: .infinity)
+                        VStack(alignment: .leading, spacing: 24) { moiSummary; settings }
+                            .frame(maxWidth: .infinity)
+                    }
                 } else {
+                    if showsRoles { rolePicker }
                     if !lists.upcoming.isEmpty { section("Coming up", lists.upcoming, id: "functions.upcoming") }
                     moiSummary
                     if !lists.past.isEmpty { section("Past", lists.past, id: "functions.past") }
                     if all.isEmpty { Text("No function by that name or place.").font(.subheadline).foregroundStyle(.secondary) }
+                    settings
                 }
-                NavigationLink { FunctionSettingsView() } label: {
-                    FunctionLinkRow(title: "Moi settings", detail: "Give-back suggestion, Face ID, reminders", symbol: "gearshape")
-                }.buttonStyle(.plain).functionCard().accessibilityIdentifier("functions.settings")
-                Text("Functions, guests and moi stay on this phone and in your backups. A function goes to family phones only when you turn on Share with family for it.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
+            }.padding(20).frame(maxWidth: wide ? 1200 : 900).frame(maxWidth: .infinity)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Functions").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Function, place or host")
@@ -44,6 +67,26 @@ struct FunctionsView: View {
             guard remindersOn else { return }
             await MoiReminders.reschedule(MoiRules.upcoming(repository.moiLedger.filter(\.owesReturn), today: HouseholdDay(.now).key))
         }
+    }
+
+    private var rolePicker: some View {
+        Picker("Show", selection: $role) {
+            ForEach(FunctionRole.allCases) { Text($0.label).tag($0) }
+        }.pickerStyle(.segmented).accessibilityIdentifier("functions.filter")
+    }
+
+    @ViewBuilder private func functionSections(_ lists: (upcoming: [FunctionRecord], past: [FunctionRecord]), any: Bool) -> some View {
+        if !lists.upcoming.isEmpty { section("Coming up", lists.upcoming, id: "functions.upcoming") }
+        if !lists.past.isEmpty { section("Past", lists.past, id: "functions.past") }
+        if !any { Text("No function by that name or place.").font(.subheadline).foregroundStyle(.secondary) }
+    }
+
+    @ViewBuilder private var settings: some View {
+        NavigationLink { FunctionSettingsView() } label: {
+            FunctionLinkRow(title: "Moi settings", detail: "Give-back suggestion, Face ID, reminders", symbol: "gearshape")
+        }.buttonStyle(.plain).functionCard().accessibilityIdentifier("functions.settings")
+        Text("Functions, guests and moi stay on this phone and in your backups. A function goes to family phones only when you turn on Share with family for it.")
+            .font(.caption).foregroundStyle(.secondary)
     }
 
     private var intro: some View {
@@ -121,6 +164,10 @@ struct FunctionRow: View {
                 Text([function.kindLabel, FunctionRules.whenLabel(function)].joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
+                    if let countdown = FunctionRules.countdown(day: function.day, today: HouseholdDay(.now).key),
+                       function.day >= HouseholdDay(.now).key {
+                        Text(countdown).fontWeight(.semibold).foregroundStyle(AppTheme.accent)
+                    }
                     Text(function.hostedByUs ? "We host" : "We attend")
                     if !function.venue.isEmpty { Text(function.venue).lineLimit(1) }
                     if function.sharedWithFamily { Label("Shared", systemImage: "person.2").labelStyle(.titleAndIcon) }

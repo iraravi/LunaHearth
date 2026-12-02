@@ -42,7 +42,7 @@ enum MealCookingError: LocalizedError {
     case .insufficient: "The amount used is greater than the amount saved in this pack. Review the pack amount first."
     case .changed: "This meal or pack changed. Close this review and open it again to use the latest values."
     case .cooked: "This meal is already marked cooked. Its pantry updates will not be repeated."
-    case .invalidRecipe: "Use 1–20 servings, up to 40 ingredient names and 30 preparation steps. Keep each ingredient under 100 and each step under 500 characters."
+    case .invalidRecipe: "Use 1–20 servings (up to 2,000 for a function dish), up to 40 ingredient names and 30 preparation steps. Keep each ingredient under 100 and each step under 500 characters."
     } }
 }
 enum PantryUseAction: String, CaseIterable, Identifiable { case keep = "Keep unchanged", amount = "Use an amount", low = "Mark low stock", finished = "Used up"; var id: String { rawValue } }
@@ -55,8 +55,12 @@ struct PantryUseReview: Identifiable {
 }
 enum MealCookingRules {
     static func lines(_ text: String) -> [String] { text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
-    static func validate(servings: Int, ingredients: [String], steps: [String]) throws {
-        guard (1...20).contains(servings), ingredients.count <= 40, steps.count <= 30,
+    /// Home recipes scale for a family; a function dish may feed the whole hall.
+    static let homeMaxServings = 20
+    static let functionMaxServings = 2_000
+    static func maxServings(forFunction: Bool) -> Int { forFunction ? functionMaxServings : homeMaxServings }
+    static func validate(servings: Int, ingredients: [String], steps: [String], maxServings: Int = homeMaxServings) throws {
+        guard (1...maxServings).contains(servings), ingredients.count <= 40, steps.count <= 30,
               ingredients.allSatisfy({ !$0.isEmpty && $0.count <= 100 }), steps.allSatisfy({ !$0.isEmpty && $0.count <= 500 }) else { throw MealCookingError.invalidRecipe }
     }
 }
