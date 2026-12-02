@@ -9,6 +9,7 @@ struct MoiPeopleView: View {
     var body: some View {
         let ledger = repository.moiLedger.filter { MoiRules.matches(search, person: $0.person) && (!onlyOwing || $0.owesReturn) }
         ScrollView {
+            MoiLockGate {
             VStack(alignment: .leading, spacing: 16) {
                 Picker("Show", selection: $onlyOwing) {
                     Text("Everyone").tag(false)
@@ -19,7 +20,7 @@ struct MoiPeopleView: View {
                                         : "No one by that name or village.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else {
-                    VStack(spacing: 0) {
+                    LazyVStack(spacing: 0) {
                         ForEach(ledger) { row in
                             NavigationLink { MoiPersonView(personID: row.id) } label: { MoiPersonRow(row: row, showsNextFunction: true) }
                                 .buttonStyle(.plain).accessibilityIdentifier("moi.person.\(row.person.name)")
@@ -27,13 +28,14 @@ struct MoiPeopleView: View {
                         }
                     }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
                 }
-                Text("To give back is what they gave you, less what you have given them since. You decide what to give.")
+                Text("To give back is what they gave you, less what you have given them and anything marked as given back. You decide what to give.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
         .background(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("People").navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: "Name, village or relation")
+        .searchable(text: $search, prompt: "Name, village or phone")
     }
 }
 
@@ -41,11 +43,14 @@ struct MoiPersonView: View {
     let personID: UUID
     @Environment(LocalHouseholdRepository.self) private var repository
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(MoiSettings.ruleKey) private var rule = GiveBackRule.same.rawValue
+    @AppStorage(MoiSettings.extraKey) private var extra = 100
     @State private var editing = false
+    @State private var error: String?
 
     var body: some View {
         if let row = repository.moiLedger.first(where: { $0.id == personID }),
-           let model = repository.moiPeople.first(where: { $0.id == personID }) {
+           let model = repository.contact(personID) {
             content(row, model: model)
         } else {
             ContentUnavailableView("This person was removed", systemImage: "person")
@@ -54,15 +59,18 @@ struct MoiPersonView: View {
         }
     }
 
-    private func content(_ row: MoiLedgerRow, model: MoiPerson) -> some View {
-        let functions = Dictionary(uniqueKeysWithValues: repository.moiFunctionRecords.map { ($0.id, $0) })
-        let history = repository.moiEntryRecords.filter { $0.personID == personID }
+    private func content(_ row: MoiLedgerRow, model: FunctionContact) -> some View {
+        let functions = Dictionary(uniqueKeysWithValues: repository.functionRecords.map { ($0.id, $0) })
+        let all = repository.moiEntryRecords
+        let statuses = MoiRules.returnStatuses(all)
+        let history = all.filter { $0.contactID == personID }
             .sorted { $0.day == $1.day ? $0.createdAt > $1.createdAt : $0.day > $1.day }
         return ScrollView {
+            MoiLockGate {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(row.person.name).font(AppTheme.sectionTitle)
-                    let place = [row.person.village, row.person.relation].filter { !$0.isEmpty }.joined(separator: " · ")
+                    let place = [row.person.group == .person ? "" : row.person.group.label, row.person.detail].filter { !$0.isEmpty }.joined(separator: " · ")
                     if !place.isEmpty { Text(place).font(.subheadline).foregroundStyle(.secondary) }
                 }
                 giveBackCard(row)
@@ -71,13 +79,14 @@ struct MoiPersonView: View {
                     Text("History").font(.headline).accessibilityAddTraits(.isHeader)
                     VStack(spacing: 0) {
                         ForEach(history) { entry in
-                            NavigationLink { MoiFunctionView(functionID: entry.functionID) } label: {
+                            NavigationLink { MoiRegisterView(functionID: entry.functionID) } label: {
                                 HStack(alignment: .top, spacing: 12) {
                                     Image(systemName: entry.received ? "arrow.down.left" : "arrow.up.right")
                                         .foregroundStyle(AppTheme.accent).frame(width: 24).accessibilityHidden(true)
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(functions[entry.functionID]?.name ?? "").font(.subheadline.weight(.semibold))
-                                        Text("\(MoiRules.dayLabel(entry.day)) · \(entry.received ? "They gave" : "We gave")")
+                                        Text(([MoiRules.dayLabel(entry.day), entry.received ? "They gave" : "We gave"] + (entry.received ? [statuses[entry.id]?.label ?? ""] : []))
+                                            .filter { !$0.isEmpty }.joined(separator: " · "))
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer(minLength: 8)
@@ -88,11 +97,20 @@ struct MoiPersonView: View {
                                 }.padding(16).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                     .contentShape(Rectangle()).accessibilityElement(children: .combine)
                             }.buttonStyle(.plain)
+                                .contextMenu {
+                                    if entry.received {
+                                        Button(entry.settled ? "Mark not given back" : "Mark as given back", systemImage: "arrow.uturn.left") {
+                                            do { try repository.setMoiSettled(entry.id, settled: !entry.settled) } catch { self.error = userFacingError(error) }
+                                        }
+                                    }
+                                }
                             if entry.id != history.last?.id { Divider().padding(.leading, 52) }
                         }
                     }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
                 }
                 if !row.person.notes.isEmpty { Text(row.person.notes).font(.subheadline).foregroundStyle(.secondary) }
+                Text("Touch and hold a moi they gave to mark it as given back outside the app.").font(.caption).foregroundStyle(.secondary)
+            }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(AppTheme.canvas).tint(AppTheme.accent)
@@ -103,6 +121,7 @@ struct MoiPersonView: View {
             }
         }
         .sheet(isPresented: $editing) { MoiPersonEditor(person: model) }
+        .saveError($error)
     }
 
     private func giveBackCard(_ row: MoiLedgerRow) -> some View {
@@ -120,7 +139,12 @@ struct MoiPersonView: View {
                     if !row.toGiveBack.isEmpty, row.giftsToGiveBack > 0 {
                         Text("and \(row.giftsToGiveBack) \(row.giftsToGiveBack == 1 ? "gift" : "gifts")").font(.subheadline)
                     }
-                    Text("Suggested: the same as they gave. Change it to whatever feels right.")
+                    let chosen = GiveBackRule(rawValue: rule) ?? .same
+                    if !row.toGiveBack.isEmpty {
+                        Text("Suggested: \(MoiRules.moneyList(MoiRules.suggestedReturns(row.toGiveBack, rule: chosen, extra: extra)))")
+                            .font(.subheadline.weight(.medium)).accessibilityIdentifier("moi.person.suggested")
+                    }
+                    Text("\(chosen.label). Change the rule in Moi settings; give whatever feels right.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } else if !row.givenMore.isEmpty {
@@ -155,15 +179,15 @@ struct MoiPersonView: View {
 }
 
 struct MoiPersonEditor: View {
-    let person: MoiPerson
+    let person: FunctionContact
     @Environment(LocalHouseholdRepository.self) private var repository
     @Environment(\.dismiss) private var dismiss
-    @State private var draft: MoiPersonDraft
+    @State private var draft: ContactDraft
     @State private var error: String?
 
-    init(person: MoiPerson) {
+    init(person: FunctionContact) {
         self.person = person
-        _draft = State(initialValue: MoiPersonDraft(person))
+        _draft = State(initialValue: ContactDraft(person))
     }
 
     var body: some View {
@@ -176,6 +200,10 @@ struct MoiPersonEditor: View {
                         .accessibilityIdentifier("moi.personEditor.village")
                     TextField("Relation", text: $draft.relation).textInputAutocapitalization(.words)
                         .accessibilityIdentifier("moi.personEditor.relation")
+                    TextField("Phone", text: $draft.phone).keyboardType(.phonePad)
+                        .accessibilityIdentifier("moi.personEditor.phone")
+                    Picker("This is", selection: $draft.group) { ForEach(ContactGroup.allCases) { Text($0.label).tag($0) } }
+                        .pickerStyle(.segmented)
                 }
                 Section {
                     Toggle("Their next function is known", isOn: $draft.hasNextFunction)
@@ -196,7 +224,7 @@ struct MoiPersonEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        do { try repository.saveMoiPerson(draft, editing: person.id); dismiss() }
+                        do { try repository.saveContact(draft, editing: person.id); dismiss() }
                         catch { self.error = userFacingError(error) }
                     }.accessibilityIdentifier("moi.personEditor.save")
                 }
@@ -206,5 +234,36 @@ struct MoiPersonEditor: View {
             .modifier(UITestAppearance())
             #endif
         }
+    }
+}
+
+struct MoiPersonRow: View {
+    let row: MoiLedgerRow
+    let showsNextFunction: Bool
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(row.person.name).font(.headline)
+                let place = row.person.detail
+                if !place.isEmpty { Text(place).font(.caption).foregroundStyle(.secondary) }
+                if showsNextFunction, let day = row.person.nextFunctionDay {
+                    Label([row.person.nextFunctionName.isEmpty ? "Their function" : row.person.nextFunctionName, MoiRules.dayLabel(day)].joined(separator: " · "),
+                          systemImage: "calendar")
+                        .font(.caption)
+                }
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 4) {
+                if row.owesReturn {
+                    Text(row.toGiveBack.isEmpty ? "Gift" : MoiRules.moneyList(row.toGiveBack)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                    Text("to give back").font(.caption).foregroundStyle(AppTheme.accent)
+                } else if !row.givenMore.isEmpty {
+                    Text("Gave \(MoiRules.moneyList(row.givenMore)) more").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Even").font(.caption).foregroundStyle(.secondary)
+                }
+            }.multilineTextAlignment(.trailing)
+        }.padding(16).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle()).accessibilityElement(children: .combine)
     }
 }

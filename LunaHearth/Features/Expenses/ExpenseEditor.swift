@@ -18,10 +18,11 @@ struct ExpenseEditor: View {
         let group = ReceiptRules.groceryID(home: item.householdID, key: "purchase|" + receiptKey)
         return repository.purchases.contains(where: { $0.purchaseID == group }) ? nil : group
     }
-    init(item: HouseholdExpense? = nil, currency: String? = nil, purchase: PurchaseEntry? = nil, onSave: @escaping (String, String) -> Void = { _, _ in }) {
+    init(item: HouseholdExpense? = nil, currency: String? = nil, purchase: PurchaseEntry? = nil, functionID: UUID? = nil, onSave: @escaping (String, String) -> Void = { _, _ in }) {
         self.item = item; self.purchase = purchase; self.onSave = onSave
         var initial = item.map(ExpenseDraft.init) ?? ExpenseDraft()
         if item == nil, let currency { initial.currency = currency }
+        if item == nil { initial.functionID = functionID }
         if let purchase {
             initial.merchant = purchase.merchant
             initial.date = ShoppingEntryRules.date(for: purchase.day) ?? .now

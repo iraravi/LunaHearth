@@ -1,31 +1,46 @@
 import XCTest
 
-/// Moi notebook flow on synthetic, in-memory fixture data only.
+/// Function planner and moi register on synthetic, in-memory fixture data only.
 @MainActor
-final class MoiNotebookUITests: XCTestCase {
+final class FunctionPlannerUITests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
         await MainActor.run { XCUIDevice.shared.orientation = .portrait }
     }
 
-    func testFastEntryUpdatesFunctionTotalsAndPeopleLedger() {
+    func testPlanAFunctionAndWriteMoiQuickly() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--ui-testing-moi", "--dark"]
+        app.launchArguments = ["--ui-testing", "--ui-testing-functions", "--dark"]
         app.launch()
-        XCTAssertTrue(app.buttons["Home"].firstMatch.waitForExistence(timeout: 15))
-        app.buttons["Home"].firstMatch.tap()
-        tap("home.moi", app: app)
+        XCTAssertTrue(app.buttons["More"].firstMatch.waitForExistence(timeout: 15))
+        app.buttons["More"].firstMatch.tap()
+        tap("more.functions", app: app)
 
-        XCTAssertTrue(element("moi.function.Our housewarming", app: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(element("moi.upcoming.Murugan", app: app).exists, "Murugan's upcoming function shows in Coming up")
-        capture("Moi-Notebook", app: app)
+        XCTAssertTrue(element("function.Priya's wedding", app: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("moi.upcoming.Murugan", app: app).exists, "Murugan's function shows under Moi")
+        capture("Functions", app: app)
 
-        tap("moi.function.Our housewarming", app: app)
+        // A planned function: guests and return gifts live inside it.
+        tap("function.Priya's wedding", app: app)
+        XCTAssertTrue(element("function.guests", app: app).waitForExistence(timeout: 5))
+        capture("Function-Detail", app: app)
+        tap("function.guests", app: app)
+        XCTAssertTrue(element("guest.Murugan", app: app).waitForExistence(timeout: 5))
+        tap("guest.returnGift.Anitha", app: app)
+        XCTAssertTrue(element("guests.returnGifts", app: app).label.contains("1 given of 150"), element("guests.returnGifts", app: app).label)
+        capture("Function-Guests", app: app)
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("function.tasks", app: app)
+        XCTAssertTrue(element("functionItems.task.Book nadaswaram", app: app).waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // A hosted function's moi register with fast entry.
+        tap("function.Our housewarming", app: app)
+        tap("function.moi", app: app)
         XCTAssertTrue(element("moi.function.count", app: app).waitForExistence(timeout: 5))
         XCTAssertEqual(element("moi.function.count", app: app).label, "3 entries · 1 gift")
-        capture("Moi-Function", app: app)
-
         tap("moi.addEntry", app: app)
         let name = app.textFields["moi.entry.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -53,6 +68,8 @@ final class MoiNotebookUITests: XCTestCase {
 
         XCTAssertTrue(element("moi.entry.Selvi", app: app).waitForExistence(timeout: 5))
         XCTAssertTrue(element("moi.entry.Kumar", app: app).exists)
+        capture("Moi-Register", app: app)
+        app.navigationBars.buttons.firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
 
         tap("moi.people", app: app)

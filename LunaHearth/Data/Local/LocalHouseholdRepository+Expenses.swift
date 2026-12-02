@@ -13,8 +13,9 @@ extension LocalHouseholdRepository {
         if purchaseID != nil {
             guard !linked.isEmpty, !linked.contains(where: { entry in expenses.contains { $0.id == entry.expenseID && $0.id != id } }) else { throw HouseholdValidation.invalidReference }
         }
-        let existing = id.flatMap { id in expenses.first { $0.id == id } }
+        let existing = id.flatMap { id in allExpenses.first { $0.id == id } }
         guard id == nil || existing != nil else { throw HouseholdValidation.invalidReference }
+        if let functionID = draft.functionID, !functions.contains(where: { $0.id == functionID }) { throw HouseholdValidation.invalidReference }
         let amount = try ExpenseRules.minorUnits(draft.amount)
         let item = existing ?? HouseholdExpense(id: purchaseID.map { ReceiptRules.groceryID(home: home, key: "purchase-expense|" + $0.uuidString) } ?? UUID(), householdID: home, merchant: draft.merchant, day: HouseholdDay(draft.date).key,
             amountMinorUnits: amount, currencyCode: draft.currency, categoryRawValue: draft.category.rawValue)
@@ -28,10 +29,11 @@ extension LocalHouseholdRepository {
         item.merchant = ShoppingStoreCatalog.canonicalName(draft.merchant, saved: shoppingStoreNames)
         item.day = HouseholdDay(draft.date).key; item.amountMinorUnits = try ExpenseRules.minorUnits(draft.amount)
         item.currencyCode = draft.currency; item.categoryRawValue = draft.category.rawValue
-        item.isRefund = draft.isRefund; item.notes = InventoryRules.optional(draft.notes); item.modifiedAt = .now
+        item.isRefund = draft.isRefund; item.notes = InventoryRules.optional(draft.notes); item.functionID = draft.functionID
+        item.modifiedAt = .now
     }
     func deleteExpense(_ item: HouseholdExpense) throws {
-        guard expenses.contains(where: { $0.id == item.id }) else { throw HouseholdValidation.invalidReference }
+        guard allExpenses.contains(where: { $0.id == item.id }) else { throw HouseholdValidation.invalidReference }
         try commit {
             unlinkPurchases(fromExpenses: [item.id])
             context.delete(item)
@@ -51,6 +53,6 @@ extension ExpenseDraft {
         merchant = item.merchant; date = ShoppingEntryRules.date(for: item.day) ?? .now
         amount = ExpenseRules.amountText(item.amountMinorUnits); currency = item.currencyCode
         category = ExpenseCategory(rawValue: item.categoryRawValue) ?? .other
-        isRefund = item.isRefund; notes = item.notes ?? ""
+        isRefund = item.isRefund; notes = item.notes ?? ""; functionID = item.functionID
     }
 }

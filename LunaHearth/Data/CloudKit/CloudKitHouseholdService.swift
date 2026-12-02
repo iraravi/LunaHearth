@@ -242,8 +242,10 @@ enum HouseholdCloudMapper {
               let created = record[Key.created] as? Date, let modified = record[Key.modified] as? Date,
               let deleted = record[Key.deleted] as? Int, deleted == 0 || deleted == 1,
               let payload = record[Key.payload] as? Data, payload.count <= 500_000 else { throw HouseholdSharingError.invalidData }
-        let allowed = ["Household", "HouseholdMember", "FamilyEvent", "HouseholdTask", "GroceryItem", "InventoryItem", "HouseholdExpense", "PurchaseEntry", "ShoppingStore", "MealPlanEntry", "HomeFloor", "Room", "HomeAsset", "Warranty", "MaintenancePlan", "MaintenanceHistory"]
-        guard allowed.contains(kind), deleted == 0 || ["HouseholdTask", "GroceryItem", "InventoryItem", "HouseholdExpense", "PurchaseEntry", "FamilyEvent", "MealPlanEntry"].contains(kind) else { throw HouseholdSharingError.invalidData }
+        // Function records arrive only for functions a family member chose to share.
+        let functionKinds = ["FamilyFunction", "FunctionContact", "FunctionGuest", "MoiEntry", "FunctionVendor", "FunctionPlanItem"]
+        let allowed = ["Household", "HouseholdMember", "FamilyEvent", "HouseholdTask", "GroceryItem", "InventoryItem", "HouseholdExpense", "PurchaseEntry", "ShoppingStore", "MealPlanEntry", "HomeFloor", "Room", "HomeAsset", "Warranty", "MaintenancePlan", "MaintenanceHistory"] + functionKinds
+        guard allowed.contains(kind), deleted == 0 || (["HouseholdTask", "GroceryItem", "InventoryItem", "HouseholdExpense", "PurchaseEntry", "FamilyEvent", "MealPlanEntry"] + functionKinds).contains(kind) else { throw HouseholdSharingError.invalidData }
         let archiver = NSKeyedArchiver(requiringSecureCoding: true)
         record.encodeSystemFields(with: archiver); archiver.finishEncoding()
         let value = BackupRecord(id: id, householdID: householdID, kind: kind, createdAt: created, modifiedAt: modified, payload: payload)

@@ -45,6 +45,8 @@ final class HouseholdTask {
     var recurrenceRule: String?
     var relatedAssetID: UUID?
     var mealID: UUID? = nil
+    /// Set when the task belongs to a family function's checklist, kept out of everyday lists.
+    var functionID: UUID? = nil
     var createdAt: Date
     var modifiedAt: Date
 
@@ -82,6 +84,8 @@ final class GroceryItem {
     var receiptImportKey: String? = nil
     var isCompleted: Bool
     var relatedAssetID: UUID?
+    /// Set when the item is bought for a family function, shown apart from home shopping.
+    var functionID: UUID? = nil
     var createdAt: Date
     var modifiedAt: Date
 
@@ -118,6 +122,8 @@ final class MealPlanEntry {
     var preparationSteps: [String]? = nil
     var servings: Int? = nil
     var cookedAt: Date? = nil
+    /// Set when the dish is on a family function's menu rather than the household meal plan.
+    var functionID: UUID? = nil
     var createdAt: Date
     var modifiedAt: Date
 

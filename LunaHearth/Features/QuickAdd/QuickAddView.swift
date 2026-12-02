@@ -19,7 +19,9 @@ struct QuickAddView: View {
     @State private var addedSeveral = false
     private let comparer: any IngredientComparisonService = OnDeviceIngredientComparisonService()
     private var comparisonCandidates: [GroceryItem] {
-        repository.groceries.filter { !$0.isCompleted && $0.id != draft.recordID }
+        // A function's shopping is compared with that function's list, not home shopping.
+        (draft.functionID == nil ? repository.groceries : repository.functionGroceries.filter { $0.functionID == draft.functionID })
+            .filter { !$0.isCompleted && $0.id != draft.recordID }
     }
     private var similarShopping: [GroceryItem] {
         guard draft.kind == .grocery && !appleOnlyEntry else { return [] }

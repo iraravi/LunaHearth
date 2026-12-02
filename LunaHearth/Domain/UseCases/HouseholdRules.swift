@@ -52,6 +52,8 @@ struct EntryDraft: Identifiable {
     var allowDuplicateShoppingItem = false
     /// Tasks only: a `TaskRepeat.rule`.
     var recurrenceRule: String?
+    /// Tasks, shopping and meals for a family function's own lists.
+    var functionID: UUID?
 
     func validate() throws {
         _ = try HouseholdRules.requiredName(title)

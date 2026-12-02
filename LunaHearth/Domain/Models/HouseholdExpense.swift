@@ -12,6 +12,8 @@ import SwiftData
     var isRefund: Bool
     var notes: String?
     var receiptKey: String?
+    /// Set when the spending belongs to a family function, kept out of monthly totals.
+    var functionID: UUID? = nil
     var createdAt: Date
     var modifiedAt: Date
     init(id: UUID = UUID(), householdID: UUID, merchant: String, day: String, amountMinorUnits: Int,

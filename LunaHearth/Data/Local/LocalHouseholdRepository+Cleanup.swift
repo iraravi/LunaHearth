@@ -13,7 +13,10 @@ extension LocalHouseholdRepository {
             linked = Set(tasks.filter { $0.mealID.map { ids.contains($0) } ?? false }.map(\.id))
         case .expenses: ids = Set(expenses.map(\.id))
         case .tasks: ids = Set(tasks.map(\.id))
-        case .moi: ids = Set(moiFunctions.map(\.id) + moiPeople.map(\.id) + moiEntries.map(\.id))
+        case .functions:
+            ids = Set(functions.map(\.id) + functionContacts.map(\.id) + functionGuests.map(\.id) + moiEntries.map(\.id)
+                      + functionVendors.map(\.id) + functionPlanItems.map(\.id) + functionTasks.map(\.id)
+                      + functionGroceries.map(\.id) + functionExpenses.map(\.id) + functionMeals.map(\.id))
         }
         return HouseholdCleanupPreview(householdID: household.id, householdName: household.name, scope: scope, recordIDs: ids, linkedTaskIDs: linked)
     }
@@ -33,12 +36,11 @@ extension LocalHouseholdRepository {
                 for item in meals { context.delete(item) }
                 for task in tasks where preview.linkedTaskIDs.contains(task.id) { context.delete(task) }
             case .tasks: for task in tasks { context.delete(task) }
-            case .moi:
-                for entry in moiEntries { context.delete(entry) }
-                for person in moiPeople { context.delete(person) }
-                for function in moiFunctions { context.delete(function) }
+            case .functions:
+                for function in functions { removeFunctionGraph(function, keepingCalendar: true) }
+                for person in functionContacts where !person.isDeleted { context.delete(person) }
             }
-            let removedTasks = preview.scope == .tasks ? preview.recordIDs : preview.linkedTaskIDs
+            let removedTasks = preview.scope == .tasks || preview.scope == .functions ? preview.recordIDs : preview.linkedTaskIDs
             for link in reminderDeliveryLinks where removedTasks.contains(link.taskID) { context.delete(link) }
         }
     }

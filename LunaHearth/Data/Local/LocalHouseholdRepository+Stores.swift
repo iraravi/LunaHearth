@@ -2,10 +2,12 @@ import Foundation
 import SwiftData
 
 extension LocalHouseholdRepository {
-    func duplicateShoppingItem(_ name: String, excluding id: UUID? = nil) -> GroceryItem? {
+    /// Home shopping and each function's shopping are checked for duplicates separately.
+    func duplicateShoppingItem(_ name: String, excluding id: UUID? = nil, functionID: UUID? = nil) -> GroceryItem? {
         let key = IngredientMatching.key(name)
         guard !key.isEmpty else { return nil }
-        return groceries.first { $0.id != id && !$0.isCompleted && IngredientMatching.key($0.name) == key }
+        let list = functionID == nil ? groceries : functionGroceries.filter { $0.functionID == functionID }
+        return list.first { $0.id != id && !$0.isCompleted && IngredientMatching.key($0.name) == key }
     }
     func matchingStore(_ name: String, branch: String = "") -> ShoppingStore? {
         let canonical = ShoppingStoreCatalog.canonicalName(name)

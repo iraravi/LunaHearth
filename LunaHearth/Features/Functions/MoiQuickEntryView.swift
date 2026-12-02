@@ -8,6 +8,7 @@ struct MoiQuickEntryView: View {
     @Environment(LocalHouseholdRepository.self) private var repository
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(MoiSettings.recorderKey) private var recorder = ""
     @State private var draft: MoiEntryDraft
     @State private var showExtras: Bool
     @State private var lastSaved: String?
@@ -16,21 +17,31 @@ struct MoiQuickEntryView: View {
     @State private var confirmingDelete = false
     @FocusState private var focus: Field?
 
-    private enum Field: Hashable { case name, village, relation, gift, notes }
+    private enum Field: Hashable { case name, village, relation, gift, notes, phone, giftValue, joint }
 
     init(functionID: UUID, entry: MoiEntry? = nil) {
         self.functionID = functionID; self.entry = entry
         _draft = State(initialValue: MoiEntryDraft())
-        _showExtras = State(initialValue: entry.map { $0.giftItem != nil || $0.notes != nil } ?? false)
+        _showExtras = State(initialValue: entry.map { $0.giftItem != nil || $0.notes != nil || $0.jointWith != nil || $0.needsCheck } ?? false)
     }
 
-    private var function: MoiFunction? { repository.moiFunctions.first { $0.id == functionID } }
-    private var currency: String { function?.currencyCode ?? ExpenseRules.defaultCurrency }
-    private var suggestions: [MoiPersonRecord] {
-        guard focus == .name else { return [] }
-        return MoiRules.suggestions(for: draft.name, people: repository.moiPersonRecords).filter {
-            MoiRules.personKey(name: $0.name, village: $0.village) != MoiRules.personKey(name: draft.name, village: draft.village)
+    private var function: FamilyFunction? { repository.function(functionID) }
+    private var currency: String { draft.currency }
+    /// Guests of this function without moi yet come first, then everyone else who matches.
+    private var suggestions: [ContactRecord] {
+        guard focus == .name, draft.contactID == nil else { return [] }
+        let written = Set(repository.moiEntries.filter { $0.functionID == functionID }.compactMap(\.contactID))
+        let guests = Set(repository.functionGuests.filter { $0.functionID == functionID }.map(\.contactID)).subtracting(written)
+        let people = repository.contactRecords
+        if draft.name.trimmingCharacters(in: .whitespaces).isEmpty {
+            return Array(people.filter { guests.contains($0.id) }.sorted(by: MoiRules.byName).prefix(5))
         }
+        let matches = MoiRules.suggestions(for: draft.name, people: people, limit: 8)
+        return Array((matches.filter { guests.contains($0.id) } + matches.filter { !guests.contains($0.id) }).prefix(5))
+    }
+    /// Typing a name or village by hand forgets a person picked from the suggestions.
+    private func typed(_ keyPath: WritableKeyPath<MoiEntryDraft, String>) -> Binding<String> {
+        Binding(get: { draft[keyPath: keyPath] }, set: { draft[keyPath: keyPath] = $0; draft.contactID = nil })
     }
 
     var body: some View {
@@ -66,7 +77,9 @@ struct MoiQuickEntryView: View {
             }
             .onAppear {
                 if let entry, draft == MoiEntryDraft() {
-                    draft = MoiEntryDraft(entry, person: repository.moiPeople.first { $0.id == entry.personID })
+                    draft = MoiEntryDraft(entry, person: repository.contact(entry.contactID))
+                } else if entry == nil, draft == MoiEntryDraft(), let function {
+                    draft.currency = function.currencyCode
                 }
                 if entry == nil { focus = .name }
             }
@@ -82,7 +95,7 @@ struct MoiQuickEntryView: View {
         let summary = MoiRules.summary(repository.moiEntryRecords.filter { $0.functionID == functionID })
         return VStack(alignment: .leading, spacing: 4) {
             Text(function?.name ?? "").font(.subheadline.weight(.semibold))
-            Text("\(summary.count) \(summary.count == 1 ? "entry" : "entries") · \(summary.totals.isEmpty ? MoiRules.money(0, currency: currency) : MoiRules.moneyList(summary.totals))")
+            Text("\(summary.count) \(summary.count == 1 ? "entry" : "entries") · \(summary.totals.isEmpty ? MoiRules.money(0, currency: function?.currencyCode ?? currency) : MoiRules.moneyList(summary.totals))")
                 .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                 .accessibilityIdentifier("moi.entry.runningTotal")
         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -90,7 +103,7 @@ struct MoiQuickEntryView: View {
 
     private var personFields: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField("Name", text: $draft.name)
+            TextField("Name (leave empty if not known)", text: typed(\.name))
                 .font(.title3.weight(.semibold)).textInputAutocapitalization(.words).autocorrectionDisabled()
                 .submitLabel(.next).focused($focus, equals: .name).onSubmit { focus = .village }
                 .padding(14).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
@@ -101,16 +114,17 @@ struct MoiQuickEntryView: View {
                         ForEach(suggestions) { person in
                             Button {
                                 draft.name = person.name; draft.village = person.village; draft.relation = person.relation
+                                draft.phone = person.phone; draft.contactID = person.id
                                 focus = nil
                             } label: {
-                                Text([person.name, person.village].filter { !$0.isEmpty }.joined(separator: " · "))
+                                Text([person.name, person.village, person.phone].filter { !$0.isEmpty }.joined(separator: " · "))
                             }.hearthGlassButton().accessibilityIdentifier("moi.entry.suggestion.\(person.name)")
                         }
                     }
                 }
             }
             HStack(spacing: 10) {
-                TextField("Village or town", text: $draft.village)
+                TextField("Village or town", text: typed(\.village))
                     .textInputAutocapitalization(.words).submitLabel(.next)
                     .focused($focus, equals: .village).onSubmit { focus = .relation }
                     .accessibilityIdentifier("moi.entry.village")
@@ -128,7 +142,13 @@ struct MoiQuickEntryView: View {
                 .font(.system(size: typeSize.isAccessibilitySize ? 40 : 52, weight: .semibold, design: .rounded)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                .overlay(alignment: .leading) { Text(currency).font(.headline).foregroundStyle(.secondary) }
+                .overlay(alignment: .leading) {
+                    Menu {
+                        Picker("Currency", selection: $draft.currency) { ForEach(ExpenseRules.currencies, id: \.self) { Text($0).tag($0) } }
+                    } label: {
+                        Label(currency, systemImage: "chevron.up.chevron.down").font(.headline).foregroundStyle(.secondary)
+                    }.accessibilityLabel("Currency \(currency)").accessibilityIdentifier("moi.entry.currency")
+                }
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityElement(children: .ignore)
@@ -168,12 +188,26 @@ struct MoiQuickEntryView: View {
     }
 
     private var extras: some View {
-        DisclosureGroup("Gift or note", isExpanded: $showExtras) {
-            VStack(spacing: 10) {
-                TextField("Gift item, for example silver lamp", text: $draft.giftItem)
+        DisclosureGroup("Gift, phone or note", isExpanded: $showExtras) {
+            VStack(alignment: .leading, spacing: 12) {
+                TextField("Gift item, for example gold coin or saree", text: $draft.giftItem)
                     .focused($focus, equals: .gift).accessibilityIdentifier("moi.entry.gift")
+                if !draft.giftItem.isEmpty {
+                    TextField("Gift worth about (optional)", text: $draft.giftValue).keyboardType(.decimalPad)
+                        .focused($focus, equals: .giftValue).accessibilityIdentifier("moi.entry.giftValue")
+                }
+                TextField("Given together with (optional)", text: $draft.jointWith)
+                    .focused($focus, equals: .joint).accessibilityIdentifier("moi.entry.joint")
+                TextField("Phone (optional)", text: $draft.phone).keyboardType(.phonePad)
+                    .focused($focus, equals: .phone).accessibilityIdentifier("moi.entry.phone")
                 TextField("Note (optional)", text: $draft.notes, axis: .vertical).lineLimit(1...3)
                     .focused($focus, equals: .notes).accessibilityIdentifier("moi.entry.note")
+                Toggle("Check this later", isOn: $draft.needsCheck).accessibilityIdentifier("moi.entry.needsCheck")
+                if function?.hostedByUs == true {
+                    Toggle("Already given back", isOn: $draft.settled).accessibilityIdentifier("moi.entry.settled")
+                } else {
+                    Toggle("Add to this function's spending", isOn: $draft.addToExpenses).accessibilityIdentifier("moi.entry.expense")
+                }
             }.padding(.top, 8)
         }.padding(14).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
             .accessibilityIdentifier("moi.entry.extras")
@@ -194,13 +228,14 @@ struct MoiQuickEntryView: View {
 
     private func save() {
         do {
-            try repository.saveMoiEntry(draft, functionID: functionID, editing: entry?.id)
+            try repository.saveMoiEntry(draft, functionID: functionID, editing: entry?.id, addedBy: recorder)
             if entry != nil { dismiss(); return }
             let amount = (try? MoiRules.amountMinorUnits(draft.amount)) ?? 0
             let what = [amount > 0 ? MoiRules.money(amount, currency: currency) : nil, MoiRules.clean(draft.giftItem)].compactMap { $0 }
-            lastSaved = "Saved \(draft.name.trimmingCharacters(in: .whitespacesAndNewlines)) · \(what.joined(separator: " + "))"
+            let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            lastSaved = (["Saved \(name.isEmpty ? "unknown giver" : name)"] + (what.isEmpty ? [] : [what.joined(separator: " + ")])).joined(separator: " · ")
             savedCount += 1
-            draft = MoiEntryDraft()
+            draft = MoiEntryDraft(currency: draft.currency, addToExpenses: draft.addToExpenses)
             showExtras = false
             focus = .name
         } catch {

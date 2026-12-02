@@ -8,10 +8,10 @@ extension EntryDraft {
     }
     static func editing(_ task: HouseholdTask) -> EntryDraft {
         EntryDraft(kind: .task, title: task.title, date: task.dueAt ?? .now, hasDate: task.dueAt != nil,
-                   memberID: task.assignedMemberID, recordID: task.id, recurrenceRule: task.recurrenceRule)
+                   memberID: task.assignedMemberID, recordID: task.id, recurrenceRule: task.recurrenceRule, functionID: task.functionID)
     }
     static func editing(_ item: GroceryItem) -> EntryDraft {
-        EntryDraft(kind: .grocery, title: item.name, memberID: item.assignedMemberID, parentID: item.relatedAssetID, quantity: item.quantityAmount ?? item.quantityText ?? "", storeName: item.storeName ?? "", neededLater: item.neededLater == true, recordID: item.id, quantityUnit: item.quantityUnit.flatMap(ShoppingUnit.init(rawValue:)) ?? .custom, shoppingDate: item.plannedDay.flatMap { ShoppingEntryRules.date(for: $0) } ?? ShoppingEntryRules.tomorrow())
+        EntryDraft(kind: .grocery, title: item.name, memberID: item.assignedMemberID, parentID: item.relatedAssetID, quantity: item.quantityAmount ?? item.quantityText ?? "", storeName: item.storeName ?? "", neededLater: item.neededLater == true, recordID: item.id, quantityUnit: item.quantityUnit.flatMap(ShoppingUnit.init(rawValue:)) ?? .custom, shoppingDate: item.plannedDay.flatMap { ShoppingEntryRules.date(for: $0) } ?? ShoppingEntryRules.tomorrow(), functionID: item.functionID)
     }
     static func editing(_ meal: MealPlanEntry) -> EntryDraft {
         var date = meal.date
@@ -23,7 +23,7 @@ extension EntryDraft {
                 date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)) ?? meal.date
             }
         }
-        return EntryDraft(kind: .meal, title: meal.title, date: date, notes: meal.notes ?? "", mealType: meal.mealType, mealIngredients: (meal.ingredientNames ?? []).joined(separator: "\n"), mealSteps: (meal.preparationSteps ?? []).joined(separator: "\n"), mealServings: meal.servings ?? 2, mealAmountsPerServing: meal.ingredientAmountsPerServing ?? [:], recordID: meal.id)
+        return EntryDraft(kind: .meal, title: meal.title, date: date, notes: meal.notes ?? "", mealType: meal.mealType, mealIngredients: (meal.ingredientNames ?? []).joined(separator: "\n"), mealSteps: (meal.preparationSteps ?? []).joined(separator: "\n"), mealServings: meal.servings ?? 2, mealAmountsPerServing: meal.ingredientAmountsPerServing ?? [:], recordID: meal.id, functionID: meal.functionID)
     }
     static func editing(_ room: Room) -> EntryDraft {
         EntryDraft(kind: .room, title: room.name, parentID: room.floorID, recordID: room.id)

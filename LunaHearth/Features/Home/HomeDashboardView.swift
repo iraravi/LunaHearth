@@ -75,7 +75,6 @@ struct HomeView: View {
                         TodayAlignedCards(columns: textSize.isAccessibilitySize || sizeClass != .regular ? 1 : 3) {
                             NavigationLink { ExpensesView() } label: { HomeUtilityTile(title: "Expenses", detail: "Receipts & monthly spending", symbol: "chart.bar.xaxis", accent: AppTheme.plum) }.accessibilityIdentifier("home.expenses")
                             NavigationLink { PurchaseHistoryView() } label: { HomeUtilityTile(title: "Purchases", detail: "Your purchase history", symbol: "bag", accent: AppTheme.slate) }.accessibilityIdentifier("home.purchases")
-                            NavigationLink { MoiNotebookView() } label: { HomeUtilityTile(title: "Moi notebook", detail: "Gifts received & given at functions", symbol: "gift", accent: AppTheme.clay) }.accessibilityIdentifier("home.moi")
                         }
                     }
                     NavigationLink { ConnectedDemoView() } label: {

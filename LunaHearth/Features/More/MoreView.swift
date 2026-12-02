@@ -72,6 +72,10 @@ struct MoreView: View {
             NavigationLink { FamilyView() } label: {
                 MoreDestinationRow(title: "Family", detail: "Invite someone · people & access", symbol: "person.2.fill", accent: AppTheme.slate)
             }.accessibilityIdentifier("more.family")
+            MoreDivider()
+            NavigationLink { FunctionsView() } label: {
+                MoreDestinationRow(title: "Functions", detail: "Weddings & family functions · guests, moi, plans", symbol: "gift", accent: AppTheme.clay)
+            }.accessibilityIdentifier("more.functions")
         }
     }
     private var connections: some View {

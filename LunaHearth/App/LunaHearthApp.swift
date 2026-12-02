@@ -50,7 +50,7 @@ struct LunaHearthApp: App {
                 }
             }
             if isUITest && ProcessInfo.processInfo.arguments.contains("--ui-testing-pantry") { try UITestPantryFixture.seed(repository) }
-            if isUITest && ProcessInfo.processInfo.arguments.contains("--ui-testing-moi") { try UITestMoiFixture.seed(repository) }
+            if isUITest && ProcessInfo.processInfo.arguments.contains("--ui-testing-functions") { try UITestFunctionsFixture.seed(repository) }
             #endif
             _repository = State(initialValue: repository)
             // Siri and Shortcuts write to the real store only, never the temporary recovery one.

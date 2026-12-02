@@ -71,10 +71,16 @@ extension LocalHouseholdRepository {
             if entity.deleted { records.removeValue(forKey: entity.record.id) }
             else { records[entity.record.id] = entity.record }
         }
+        // A function that stopped being shared takes along what this phone added to it meanwhile.
+        let unshared = Set(plan.apply.filter { $0.deleted && $0.record.kind == "FamilyFunction" }.map(\.record.id))
+        for id in functionChildIDs(unshared) { records.removeValue(forKey: id) }
         _ = try BackupCodec.snapshot(householdID: household.id, records: Array(records.values))
         try verifyGlobalIDs(Array(records.values), householdID: household.id)
         try commit(notifyDelivery: !plan.apply.isEmpty, allowReadOnly: true) {
-            for entity in plan.apply { try applyEntity(entity) }
+            // Removed people are handled last, once the records that point at them are gone.
+            let ordered = plan.apply.filter { !($0.deleted && $0.record.kind == "FunctionContact") }
+                + plan.apply.filter { $0.deleted && $0.record.kind == "FunctionContact" }
+            for entity in ordered { try applyEntity(entity) }
             try storeBaselines(remote, conflicts: plan.conflicts)
             configuration.changeToken = token
             configuration.readOnly = !writable; configuration.recovery = false
@@ -131,14 +137,32 @@ extension LocalHouseholdRepository {
         // Parent entities are not deletable in the current app. Reject unsafe tombstones.
         switch entity.record.kind {
         case "HouseholdTask":
-            if let model = tasks.first(where: { $0.id == id }) { context.delete(model) }
+            if let model = allTasks.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
             for link in reminderDeliveryLinks where link.taskID == id { context.delete(link) }
         case "PurchaseEntry": if let model = purchases.first(where: { $0.id == id }) { context.delete(model) }
-        case "HouseholdExpense": if let model = expenses.first(where: { $0.id == id }) { context.delete(model) }
+        case "HouseholdExpense": if let model = allExpenses.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
         case "InventoryItem": if let model = inventory.first(where: { $0.id == id }) { context.delete(model) }
-        case "GroceryItem": if let model = groceries.first(where: { $0.id == id }) { context.delete(model) }
-        case "FamilyEvent": if let model = events.first(where: { $0.id == id }) { context.delete(model) }
-        case "MealPlanEntry": if let model = meals.first(where: { $0.id == id }) { context.delete(model) }
+        case "GroceryItem": if let model = allGroceries.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
+        case "FamilyEvent": if let model = events.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
+        case "MealPlanEntry": if let model = allMeals.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
+        case "FamilyFunction":
+            // Stopped sharing or deleted elsewhere. Moi this phone kept private stays here,
+            // with the function, instead of being lost.
+            guard let model = functions.first(where: { $0.id == id }), !model.isDeleted else { return }
+            if !model.shareMoi, moiEntries.contains(where: { $0.functionID == id }) {
+                model.sharedWithFamily = false; model.modifiedAt = .now
+            } else {
+                removeFunctionGraph(model, keepingCalendar: true)
+            }
+        case "FunctionGuest": if let model = functionGuests.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
+        case "MoiEntry": if let model = moiEntries.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
+        case "FunctionVendor": if let model = functionVendors.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
+        case "FunctionPlanItem": if let model = functionPlanItems.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
+        case "FunctionContact":
+            // People stay while anything on this phone still points at them.
+            guard let model = functionContacts.first(where: { $0.id == id }), !model.isDeleted else { return }
+            let used = moiEntries.contains { $0.contactID == id && !$0.isDeleted } || functionGuests.contains { $0.contactID == id && !$0.isDeleted }
+            if !used { context.delete(model) }
         default: throw HouseholdSharingError.invalidData
         }
     }
@@ -162,6 +186,12 @@ extension LocalHouseholdRepository {
         existing += try context.fetch(FetchDescriptor<Warranty>()).map { try BackupCodec.record($0) }
         existing += try context.fetch(FetchDescriptor<MaintenancePlan>()).map { try BackupCodec.record($0) }
         existing += try context.fetch(FetchDescriptor<MaintenanceHistory>()).map { try BackupCodec.record($0) }
+        existing += try context.fetch(FetchDescriptor<FamilyFunction>()).map { try BackupCodec.record($0) }
+        existing += try context.fetch(FetchDescriptor<FunctionContact>()).map { try BackupCodec.record($0) }
+        existing += try context.fetch(FetchDescriptor<FunctionGuest>()).map { try BackupCodec.record($0) }
+        existing += try context.fetch(FetchDescriptor<MoiEntry>()).map { try BackupCodec.record($0) }
+        existing += try context.fetch(FetchDescriptor<FunctionVendor>()).map { try BackupCodec.record($0) }
+        existing += try context.fetch(FetchDescriptor<FunctionPlanItem>()).map { try BackupCodec.record($0) }
         let byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
         guard incoming.allSatisfy({ record in
             guard let old = byID[record.id] else { return true }

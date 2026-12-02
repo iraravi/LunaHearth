@@ -29,9 +29,23 @@ final class LocalHouseholdRepository: HouseholdRepository {
     private(set) var maintenance: [MaintenancePlan] = []
     private(set) var history: [MaintenanceHistory] = []
     private(set) var documents: [DocumentRecord] = []
-    private(set) var moiFunctions: [MoiFunction] = []
-    private(set) var moiPeople: [MoiPerson] = []
+    private(set) var functions: [FamilyFunction] = []
+    private(set) var functionContacts: [FunctionContact] = []
+    private(set) var functionGuests: [FunctionGuest] = []
     private(set) var moiEntries: [MoiEntry] = []
+    private(set) var functionVendors: [FunctionVendor] = []
+    private(set) var functionPlanItems: [FunctionPlanItem] = []
+    /// Tasks, shopping, spending and dishes that belong to a function. They stay out of
+    /// `tasks`, `groceries`, `expenses` and `meals`, so Today, widgets, the watch, Reminders
+    /// and monthly totals only ever see everyday home records.
+    private(set) var functionTasks: [HouseholdTask] = []
+    private(set) var functionGroceries: [GroceryItem] = []
+    private(set) var functionExpenses: [HouseholdExpense] = []
+    private(set) var functionMeals: [MealPlanEntry] = []
+    var allTasks: [HouseholdTask] { tasks + functionTasks }
+    var allGroceries: [GroceryItem] { groceries + functionGroceries }
+    var allExpenses: [HouseholdExpense] { expenses + functionExpenses }
+    var allMeals: [MealPlanEntry] { meals + functionMeals }
 
     init(container: ModelContainer) {
         context = ModelContext(container)
@@ -58,9 +72,12 @@ final class LocalHouseholdRepository: HouseholdRepository {
         let plans = try context.fetch(FetchDescriptor<MaintenancePlan>()).filter { $0.householdID == id }
         let completions = try context.fetch(FetchDescriptor<MaintenanceHistory>()).filter { $0.householdID == id }
         let files = try context.fetch(FetchDescriptor<DocumentRecord>()).filter { $0.householdID == id }
-        let functions = try context.fetch(FetchDescriptor<MoiFunction>()).filter { $0.householdID == id }
-        let moiPeopleList = try context.fetch(FetchDescriptor<MoiPerson>()).filter { $0.householdID == id }
+        let occasions = try context.fetch(FetchDescriptor<FamilyFunction>()).filter { $0.householdID == id }
+        let contacts = try context.fetch(FetchDescriptor<FunctionContact>()).filter { $0.householdID == id }
+        let guests = try context.fetch(FetchDescriptor<FunctionGuest>()).filter { $0.householdID == id }
         let moiLines = try context.fetch(FetchDescriptor<MoiEntry>()).filter { $0.householdID == id }
+        let vendors = try context.fetch(FetchDescriptor<FunctionVendor>()).filter { $0.householdID == id }
+        let dayPlan = try context.fetch(FetchDescriptor<FunctionPlanItem>()).filter { $0.householdID == id }
         let deliverySettings = try context.fetch(FetchDescriptor<ReminderDeliverySettings>()).first { $0.householdID == id }
         let deliveryLinks = try context.fetch(FetchDescriptor<ReminderDeliveryLink>()).filter { $0.householdID == id }
         // Existing scaffold meals have only an instant. Preserve the calendar day visible on
@@ -91,13 +108,21 @@ final class LocalHouseholdRepository: HouseholdRepository {
         household = home
         members = people.sorted { $0.createdAt < $1.createdAt }
         events = schedule.sorted { $0.startAt < $1.startAt }
-        tasks = chores.sorted { ($0.dueAt ?? .distantFuture) < ($1.dueAt ?? .distantFuture) }
+        let sortedTasks = chores.sorted { ($0.dueAt ?? .distantFuture) < ($1.dueAt ?? .distantFuture) }
+        tasks = sortedTasks.filter { $0.functionID == nil }
+        functionTasks = sortedTasks.filter { $0.functionID != nil }
         stores = savedStores.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         inventory = pantry.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         purchases = purchaseHistory.sorted { $0.day == $1.day ? $0.createdAt > $1.createdAt : $0.day > $1.day }
-        expenses = spending.sorted { $0.day > $1.day }
-        groceries = shopping.sorted { $0.createdAt < $1.createdAt }
-        meals = food.sorted { ($0.dateKey ?? "") < ($1.dateKey ?? "") }
+        let sortedSpending = spending.sorted { $0.day > $1.day }
+        expenses = sortedSpending.filter { $0.functionID == nil }
+        functionExpenses = sortedSpending.filter { $0.functionID != nil }
+        let sortedShopping = shopping.sorted { $0.createdAt < $1.createdAt }
+        groceries = sortedShopping.filter { $0.functionID == nil }
+        functionGroceries = sortedShopping.filter { $0.functionID != nil }
+        let sortedFood = food.sorted { ($0.dateKey ?? "") < ($1.dateKey ?? "") }
+        meals = sortedFood.filter { $0.functionID == nil }
+        functionMeals = sortedFood.filter { $0.functionID != nil }
         floors = levels.sorted { $0.sortIndex < $1.sortIndex }
         rooms = spaces.sorted { $0.sortIndex < $1.sortIndex }
         assets = items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -105,9 +130,12 @@ final class LocalHouseholdRepository: HouseholdRepository {
         maintenance = plans.sorted { ($0.nextDueAt ?? .distantFuture) < ($1.nextDueAt ?? .distantFuture) }
         history = completions.sorted { $0.completedAt > $1.completedAt }
         documents = files
-        moiFunctions = functions.sorted { $0.day == $1.day ? $0.createdAt > $1.createdAt : $0.day > $1.day }
-        moiPeople = moiPeopleList.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        functions = occasions.sorted { $0.day == $1.day ? $0.createdAt > $1.createdAt : $0.day > $1.day }
+        functionContacts = contacts.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        functionGuests = guests.sorted { $0.createdAt < $1.createdAt }
         moiEntries = moiLines.sorted { $0.createdAt < $1.createdAt }
+        functionVendors = vendors.sorted { $0.createdAt < $1.createdAt }
+        functionPlanItems = dayPlan.sorted { $0.minutes == $1.minutes ? $0.createdAt < $1.createdAt : $0.minutes < $1.minutes }
     }
 
     func makeBackup(refresh: Bool = true) throws -> HouseholdBackup {
@@ -116,12 +144,13 @@ final class LocalHouseholdRepository: HouseholdRepository {
 
     /// Records shared through iCloud. Document files and room scans stay on this device: they
     /// are not sync records, and a room's local scan path survives incoming room updates.
-    /// The moi notebook is private to this device and its backups; it is never family-synced.
+    /// Functions are private unless the family turned on "Share with family" for one, and its
+    /// moi register goes only with "Include moi amounts" too.
     func makeSyncSnapshot(refresh: Bool = true) throws -> HouseholdBackup {
-        try makeRecordBackup(refresh: refresh, includingFiles: true, includingMoi: false)
+        try makeRecordBackup(refresh: refresh, includingFiles: true, forFamilySync: true)
     }
 
-    func makeRecordBackup(refresh: Bool = true, includingFiles: Bool, includingMoi: Bool = true) throws -> HouseholdBackup {
+    func makeRecordBackup(refresh: Bool = true, includingFiles: Bool, forFamilySync: Bool = false) throws -> HouseholdBackup {
         if refresh { try reload() }
         guard let household else { throw BackupError.invalidBackup }
         guard includingFiles || (documents.isEmpty && rooms.allSatisfy({ $0.roomPlanAssetPath == nil })) else {
@@ -130,24 +159,32 @@ final class LocalHouseholdRepository: HouseholdRepository {
         var records = [try BackupCodec.record(household)]
         records += try members.map { try BackupCodec.record($0) }
         records += try events.map { try BackupCodec.record($0) }
-        records += try tasks.map { try BackupCodec.record($0) }
+        let shared = Set(functions.filter { !forFamilySync || $0.sharedWithFamily }.map(\.id))
+        func included(_ functionID: UUID?) -> Bool { functionID.map(shared.contains) ?? true }
+        records += try allTasks.filter { included($0.functionID) }.map { try BackupCodec.record($0) }
         records += try stores.map { try BackupCodec.record($0) }
         records += try inventory.map { try BackupCodec.record($0) }
         records += try purchases.map { try BackupCodec.record($0) }
-        records += try expenses.map { try BackupCodec.record($0) }
-        records += try groceries.map { try BackupCodec.record($0) }
-        records += try meals.map { try BackupCodec.record($0) }
+        records += try allExpenses.filter { included($0.functionID) }.map { try BackupCodec.record($0) }
+        records += try allGroceries.filter { included($0.functionID) }.map { try BackupCodec.record($0) }
+        records += try allMeals.filter { included($0.functionID) }.map { try BackupCodec.record($0) }
         records += try floors.map { try BackupCodec.record($0) }
         records += try rooms.map { try BackupCodec.record($0) }
         records += try assets.map { try BackupCodec.record($0) }
         records += try warranties.map { try BackupCodec.record($0) }
         records += try maintenance.map { try BackupCodec.record($0) }
         records += try history.map { try BackupCodec.record($0) }
-        if includingMoi {
-            records += try moiFunctions.map { try BackupCodec.record($0) }
-            records += try moiPeople.map { try BackupCodec.record($0) }
-            records += try moiEntries.map { try BackupCodec.record($0) }
-        }
+        let sharedMoi = Set(functions.filter { shared.contains($0.id) && (!forFamilySync || $0.shareMoi) }.map(\.id))
+        let guests = functionGuests.filter { shared.contains($0.functionID) }
+        let moi = moiEntries.filter { sharedMoi.contains($0.functionID) }
+        // A backup keeps everyone; family sync sends only people a shared record points to.
+        let people = Set(guests.map(\.contactID) + moi.compactMap(\.contactID))
+        records += try functions.filter { shared.contains($0.id) }.map { try BackupCodec.record($0) }
+        records += try functionContacts.filter { !forFamilySync || people.contains($0.id) }.map { try BackupCodec.record($0) }
+        records += try guests.map { try BackupCodec.record($0) }
+        records += try moi.map { try BackupCodec.record($0) }
+        records += try functionVendors.filter { shared.contains($0.functionID) }.map { try BackupCodec.record($0) }
+        records += try functionPlanItems.filter { shared.contains($0.functionID) }.map { try BackupCodec.record($0) }
         let backup = HouseholdBackup(version: 1, householdID: household.id, name: household.name, savedAt: .now, records: records)
         try BackupCodec.validate(backup)
         return backup
@@ -243,12 +280,15 @@ final class LocalHouseholdRepository: HouseholdRepository {
 
     func add(_ draft: EntryDraft) throws {
         if draft.kind == .grocery, let buyer = draft.memberID,
-           groceries.first(where: { $0.id == draft.recordID })?.assignedMemberID != buyer {
+           allGroceries.first(where: { $0.id == draft.recordID })?.assignedMemberID != buyer {
             try FeatureAccess.require(.shoppingAssignments)
         }
         try draft.validate()
         if draft.kind == .meal { try WeeklyMealRules.validateAmounts(draft.mealAmountsPerServing.filter { MealCookingRules.lines(draft.mealIngredients).contains($0.key) }, names: MealCookingRules.lines(draft.mealIngredients)); try MealCookingRules.validate(servings: draft.mealServings, ingredients: MealCookingRules.lines(draft.mealIngredients), steps: MealCookingRules.lines(draft.mealSteps)) }
-        if draft.kind == .grocery, !draft.allowDuplicateShoppingItem, duplicateShoppingItem(draft.title, excluding: draft.recordID) != nil { throw ShoppingEntryError.duplicateItem }
+        if draft.kind == .grocery, !draft.allowDuplicateShoppingItem, duplicateShoppingItem(draft.title, excluding: draft.recordID, functionID: draft.functionID) != nil { throw ShoppingEntryError.duplicateItem }
+        if let functionID = draft.functionID {
+            guard [.task, .grocery, .meal].contains(draft.kind), functions.contains(where: { $0.id == functionID }) else { throw HouseholdValidation.invalidReference }
+        }
         guard let household else { throw HouseholdValidation.invalidReference }
         if let member = draft.memberID, !members.contains(where: { $0.id == member }) {
             throw HouseholdValidation.invalidReference
@@ -277,17 +317,21 @@ final class LocalHouseholdRepository: HouseholdRepository {
             case .task:
                 let task = HouseholdTask(householdID: id, title: title, dueAt: draft.hasDate ? draft.date : nil,
                                          assignedMemberID: draft.memberID, recurrenceRule: TaskRepeat(rule: draft.recurrenceRule)?.rule)
+                task.functionID = draft.functionID
                 context.insert(task)
-                if let settings = reminderDeliverySettings, settings.enabled {
+                // Function checklists stay in the app; only home tasks go to Apple Reminders.
+                if draft.functionID == nil, let settings = reminderDeliverySettings, settings.enabled {
                     context.insert(ReminderDeliveryLink(taskID: task.id, householdID: id, listID: settings.listID))
                 }
             case .grocery:
                 let store = try resolveStore(draft.storeName, householdID: id)
                 let item = GroceryItem(householdID: id, name: title, storeName: store?.displayName, storeID: store?.id, neededLater: draft.neededLater, assignedMemberID: draft.memberID, relatedAssetID: draft.parentID)
                 try applyShoppingDetails(draft, to: item)
+                item.functionID = draft.functionID
                 context.insert(item)
             case .meal:
                 let meal = MealPlanEntry(householdID: id, date: draft.date, mealType: draft.mealType, title: title, notes: draft.notes)
+                meal.functionID = draft.functionID
                 meal.ingredientAmountsPerServing = draft.mealAmountsPerServing.filter { MealCookingRules.lines(draft.mealIngredients).contains($0.key) }; meal.ingredientNames = MealCookingRules.lines(draft.mealIngredients); meal.preparationSteps = MealCookingRules.lines(draft.mealSteps); meal.servings = draft.mealServings
                 context.insert(meal)
             case .floor:
@@ -319,18 +363,18 @@ final class LocalHouseholdRepository: HouseholdRepository {
             item.title = title; item.startAt = draft.date; item.endAt = draft.endDate
             item.assignedMemberID = draft.memberID; item.notes = draft.notes; item.modifiedAt = .now
         case .task:
-            guard let item = tasks.first(where: { $0.id == recordID }) else { throw HouseholdValidation.invalidReference }
+            guard let item = allTasks.first(where: { $0.id == recordID }) else { throw HouseholdValidation.invalidReference }
             item.title = title; item.dueAt = draft.hasDate ? draft.date : nil
             item.assignedMemberID = draft.memberID; item.recurrenceRule = TaskRepeat(rule: draft.recurrenceRule)?.rule; item.modifiedAt = .now
         case .grocery:
-            guard let item = groceries.first(where: { $0.id == recordID }) else { throw HouseholdValidation.invalidReference }
+            guard let item = allGroceries.first(where: { $0.id == recordID }) else { throw HouseholdValidation.invalidReference }
             item.name = title; try applyShoppingDetails(draft, to: item)
             let store = try resolveStore(draft.storeName, householdID: item.householdID)
             item.storeName = store?.displayName; item.storeID = store?.id
             item.neededLater = draft.neededLater
             item.assignedMemberID = draft.memberID; item.modifiedAt = .now
         case .meal:
-            guard let item = meals.first(where: { $0.id == recordID }) else { throw HouseholdValidation.invalidReference }
+            guard let item = allMeals.first(where: { $0.id == recordID }) else { throw HouseholdValidation.invalidReference }
             item.title = title; item.date = draft.date; item.dateKey = HouseholdDay(draft.date).key
             item.mealType = draft.mealType; item.notes = draft.notes; item.modifiedAt = .now
             item.ingredientAmountsPerServing = draft.mealAmountsPerServing.filter { MealCookingRules.lines(draft.mealIngredients).contains($0.key) }; item.ingredientNames = MealCookingRules.lines(draft.mealIngredients); item.preparationSteps = MealCookingRules.lines(draft.mealSteps); item.servings = draft.mealServings
@@ -372,14 +416,14 @@ final class LocalHouseholdRepository: HouseholdRepository {
                 }
                 context.delete(item)
             case .task:
-                guard let item = tasks.first(where: { $0.id == id }) else { throw HouseholdValidation.invalidReference }
+                guard let item = allTasks.first(where: { $0.id == id }) else { throw HouseholdValidation.invalidReference }
                 for link in reminderDeliveryLinks where link.taskID == id { context.delete(link) }
                 context.delete(item)
             case .grocery:
-                guard let item = groceries.first(where: { $0.id == id }) else { throw HouseholdValidation.invalidReference }
+                guard let item = allGroceries.first(where: { $0.id == id }) else { throw HouseholdValidation.invalidReference }
                 context.delete(item)
             case .meal:
-                guard let item = meals.first(where: { $0.id == id }) else { throw HouseholdValidation.invalidReference }
+                guard let item = allMeals.first(where: { $0.id == id }) else { throw HouseholdValidation.invalidReference }
                 context.delete(item)
             default: throw HouseholdValidation.invalidReference
             }
@@ -387,7 +431,7 @@ final class LocalHouseholdRepository: HouseholdRepository {
     }
 
     func toggle(_ task: HouseholdTask, now: Date = .now, calendar: Calendar = .current) throws {
-        guard tasks.contains(where: { $0.id == task.id }) else { throw HouseholdValidation.invalidReference }
+        guard allTasks.contains(where: { $0.id == task.id }) else { throw HouseholdValidation.invalidReference }
         try commit {
             task.isCompleted.toggle(); task.modifiedAt = .now
             // Completing a repeating task adds the next one once. The ID is derived from this task,
@@ -398,15 +442,16 @@ final class LocalHouseholdRepository: HouseholdRepository {
             let next = HouseholdTask(id: nextID, householdID: task.householdID, title: task.title,
                                      dueAt: repeating.nextDue(after: task.dueAt, completedAt: now, calendar: calendar),
                                      assignedMemberID: task.assignedMemberID, recurrenceRule: repeating.rule, relatedAssetID: task.relatedAssetID)
+            next.functionID = task.functionID
             context.insert(next)
-            if let settings = reminderDeliverySettings, settings.enabled {
+            if task.functionID == nil, let settings = reminderDeliverySettings, settings.enabled {
                 context.insert(ReminderDeliveryLink(taskID: next.id, householdID: task.householdID, listID: settings.listID))
             }
         }
     }
 
     func toggle(_ grocery: GroceryItem) throws {
-        guard groceries.contains(where: { $0.id == grocery.id }) else { throw HouseholdValidation.invalidReference }
+        guard allGroceries.contains(where: { $0.id == grocery.id }) else { throw HouseholdValidation.invalidReference }
         try commit { grocery.isCompleted.toggle(); grocery.modifiedAt = .now }
     }
 
@@ -456,8 +501,11 @@ final class LocalHouseholdRepository: HouseholdRepository {
         guard try context.fetchCount(FetchDescriptor<HouseholdSyncConfiguration>()) == 0 else { throw HouseholdSharingError.resetBlocked }
         try commit {
             try context.delete(model: MoiEntry.self)
-            try context.delete(model: MoiPerson.self)
-            try context.delete(model: MoiFunction.self)
+            try context.delete(model: FunctionGuest.self)
+            try context.delete(model: FunctionVendor.self)
+            try context.delete(model: FunctionPlanItem.self)
+            try context.delete(model: FunctionContact.self)
+            try context.delete(model: FamilyFunction.self)
             try context.delete(model: MaintenanceHistory.self)
             try context.delete(model: DocumentRecord.self)
             try context.delete(model: MaintenancePlan.self)
