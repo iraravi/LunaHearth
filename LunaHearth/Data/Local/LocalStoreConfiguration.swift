@@ -9,7 +9,7 @@ enum LocalStoreConfiguration {
             Warranty.self, MaintenancePlan.self, MaintenanceHistory.self, DocumentRecord.self,
             ReminderDeliverySettings.self, ReminderDeliveryLink.self, CalendarDeliveryLink.self,
             HouseholdSyncConfiguration.self, HouseholdSyncBaseline.self, ActiveHouseholdSelection.self,
-            FamilyFunction.self, FunctionContact.self, FunctionGuest.self, MoiEntry.self, FunctionVendor.self, FunctionPlanItem.self
+            FamilyFunction.self, FunctionContact.self, FunctionGuest.self, MoiEntry.self, FunctionVendor.self, FunctionPlanItem.self, FunctionWish.self
         ])
     }
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {

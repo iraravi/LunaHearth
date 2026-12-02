@@ -13,6 +13,9 @@ struct FunctionDetailView: View {
     @State private var addingGuest = false
     @State private var addingTask: EntryDraft?
     @State private var addingSpending = false
+    @State private var inviting = false
+    @State private var received: InvitationPayload?
+    @State private var showingReceived: ReceivedInvitation?
     @State private var width: CGFloat = 0
 
     private var wide: Bool { FunctionLayout.isWide(width: width, accessibilityText: typeSize.isAccessibilitySize) }
@@ -65,6 +68,12 @@ struct FunctionDetailView: View {
         .sheet(isPresented: $addingGuest) { GuestEditor(functionID: function.id) }
         .sheet(item: $addingTask) { QuickAddView(draft: $0) }
         .sheet(isPresented: $addingSpending) { ExpenseEditor(currency: function.currency, functionID: function.id) }
+        .sheet(isPresented: $inviting) { InvitationDesignerView(functionID: function.id).presentationSizing(.page) }
+        .sheet(item: $showingReceived) { ReceivedInvitationView(payload: $0.payload).presentationSizing(.page) }
+        .task(id: model.receivedInvitationID) {
+            guard model.receivedInvitationID != nil, let home = repository.household?.id else { received = nil; return }
+            received = try? await FunctionInvitationFiles().received(home: home, function: function.id)
+        }
     }
 
     @ViewBuilder private func notes(_ function: FunctionRecord) -> some View {
@@ -79,6 +88,7 @@ struct FunctionDetailView: View {
                 quickAction(function.hostedByUs ? "Write moi" : "Moi given", symbol: "square.and.pencil", id: "function.quick.moi", prominent: true) { writingMoi = true }
             }
             if function.hostedByUs {
+                quickAction("Invite", symbol: "envelope.open", id: "function.quick.invite") { inviting = true }
                 quickAction("Add guest", symbol: "person.badge.plus", id: "function.quick.guest") { addingGuest = true }
                 quickAction("Add job", symbol: "checklist", id: "function.quick.task") {
                     var draft = EntryDraft(kind: .task, date: FunctionRules.date(day: function.day, minutes: nil) ?? .now)
@@ -130,6 +140,14 @@ struct FunctionDetailView: View {
 
     @ViewBuilder private func parts(_ function: FunctionRecord) -> some View {
                 if function.hostedByUs { plan(function) }
+                if let received {
+                    Button { showingReceived = ReceivedInvitation(payload: received) } label: {
+                        FunctionLinkRow(title: "Invitation", detail: received.hosts.map { "From \($0)" } ?? "The card the hosts sent",
+                                        symbol: "envelope.open")
+                    }.buttonStyle(.plain)
+                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                        .accessibilityIdentifier("function.receivedInvitation")
+                }
                 if function.moiEnabled { moiLink(function) }
                 VStack(spacing: 0) {
                     let spent = FunctionRules.spent(repository.functionSpending(function.id))
@@ -181,7 +199,12 @@ struct FunctionDetailView: View {
         let shopping = repository.functionGroceries.filter { $0.functionID == function.id }
         let menu = repository.functionMeals.filter { $0.functionID == function.id }
         let steps = repository.functionPlanItems.filter { $0.functionID == function.id }
+        let wishes = repository.wishes(for: function.id)
         return VStack(spacing: 0) {
+            Button { inviting = true } label: {
+                FunctionLinkRow(title: "Invitation", detail: "Design a card and send it on WhatsApp or email", symbol: "envelope.open")
+            }.buttonStyle(.plain).accessibilityIdentifier("function.invitation")
+            Divider().padding(.leading, 60)
             NavigationLink { FunctionGuestsView(functionID: function.id) } label: {
                 FunctionLinkRow(title: "Guests & return gifts",
                                 detail: guests.families == 0 ? "Families and people you invite" : "\(guests.families) invited · \(guests.expectedPeople) people expected",
@@ -203,6 +226,10 @@ struct FunctionDetailView: View {
             NavigationLink { FunctionDayPlanView(functionID: function.id) } label: {
                 FunctionLinkRow(title: "Day plan", detail: steps.isEmpty ? "Timeline of the function day" : "\(steps.count) \(steps.count == 1 ? "step" : "steps")", symbol: "list.bullet.clipboard")
             }.buttonStyle(.plain).accessibilityIdentifier("function.dayPlan")
+            Divider().padding(.leading, 60)
+            NavigationLink { FunctionWishListView(functionID: function.id) } label: {
+                FunctionLinkRow(title: "Gift wish list", detail: wishes.isEmpty ? "Gifts you would like, shared only if you choose" : "\(wishes.count) \(wishes.count == 1 ? "gift" : "gifts")", symbol: "gift")
+            }.buttonStyle(.plain).accessibilityIdentifier("function.wishes")
         }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
     }
 
@@ -311,7 +338,14 @@ struct FunctionEditor: View {
                     }
                     .confirmationDialog("Delete \(function.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                         Button("Delete function", role: .destructive) {
-                            do { try repository.deleteFunction(function.id); dismiss() } catch { self.error = userFacingError(error) }
+                            do {
+                                try repository.deleteFunction(function.id)
+                                if let home = repository.household?.id {
+                                    let id = function.id
+                                    Task { try? await FunctionInvitationFiles().remove(home: home, function: id) }
+                                }
+                                dismiss()
+                            } catch { self.error = userFacingError(error) }
                         }
                     } message: { Text("This cannot be undone. Backups you already saved keep their copy.") }
                 }

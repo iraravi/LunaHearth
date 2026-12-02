@@ -35,6 +35,7 @@ final class LocalHouseholdRepository: HouseholdRepository {
     private(set) var moiEntries: [MoiEntry] = []
     private(set) var functionVendors: [FunctionVendor] = []
     private(set) var functionPlanItems: [FunctionPlanItem] = []
+    private(set) var functionWishes: [FunctionWish] = []
     /// Tasks, shopping, spending and dishes that belong to a function. They stay out of
     /// `tasks`, `groceries`, `expenses` and `meals`, so Today, widgets, the watch, Reminders
     /// and monthly totals only ever see everyday home records.
@@ -78,6 +79,7 @@ final class LocalHouseholdRepository: HouseholdRepository {
         let moiLines = try context.fetch(FetchDescriptor<MoiEntry>()).filter { $0.householdID == id }
         let vendors = try context.fetch(FetchDescriptor<FunctionVendor>()).filter { $0.householdID == id }
         let dayPlan = try context.fetch(FetchDescriptor<FunctionPlanItem>()).filter { $0.householdID == id }
+        let wishes = try context.fetch(FetchDescriptor<FunctionWish>()).filter { $0.householdID == id }
         let deliverySettings = try context.fetch(FetchDescriptor<ReminderDeliverySettings>()).first { $0.householdID == id }
         let deliveryLinks = try context.fetch(FetchDescriptor<ReminderDeliveryLink>()).filter { $0.householdID == id }
         // Existing scaffold meals have only an instant. Preserve the calendar day visible on
@@ -136,6 +138,7 @@ final class LocalHouseholdRepository: HouseholdRepository {
         moiEntries = moiLines.sorted { $0.createdAt < $1.createdAt }
         functionVendors = vendors.sorted { $0.createdAt < $1.createdAt }
         functionPlanItems = dayPlan.sorted { $0.minutes == $1.minutes ? $0.createdAt < $1.createdAt : $0.minutes < $1.minutes }
+        functionWishes = wishes.sorted { $0.createdAt < $1.createdAt }
     }
 
     func makeBackup(refresh: Bool = true) throws -> HouseholdBackup {
@@ -185,6 +188,7 @@ final class LocalHouseholdRepository: HouseholdRepository {
         records += try moi.map { try BackupCodec.record($0) }
         records += try functionVendors.filter { shared.contains($0.functionID) }.map { try BackupCodec.record($0) }
         records += try functionPlanItems.filter { shared.contains($0.functionID) }.map { try BackupCodec.record($0) }
+        records += try functionWishes.filter { shared.contains($0.functionID) }.map { try BackupCodec.record($0) }
         let backup = HouseholdBackup(version: 1, householdID: household.id, name: household.name, savedAt: .now, records: records)
         try BackupCodec.validate(backup)
         return backup
@@ -504,6 +508,7 @@ final class LocalHouseholdRepository: HouseholdRepository {
             try context.delete(model: FunctionGuest.self)
             try context.delete(model: FunctionVendor.self)
             try context.delete(model: FunctionPlanItem.self)
+            try context.delete(model: FunctionWish.self)
             try context.delete(model: FunctionContact.self)
             try context.delete(model: FamilyFunction.self)
             try context.delete(model: MaintenanceHistory.self)

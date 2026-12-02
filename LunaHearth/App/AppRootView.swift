@@ -17,6 +17,8 @@ struct AppRootView: View {
     @Environment(AppointmentAlertCoordinator.self) private var appointmentAlerts
     @State private var appointmentLink: AppointmentLink?
     @State private var captureLink: CaptureLink?
+    @State private var receivedInvitation: ReceivedInvitation?
+    @State private var invitationFileError: String?
     @AppStorage("welcome.walkthrough.v1.reviewed") private var walkthroughReviewed = false
     @Binding var aiAvailability: AIAvailability
     @Environment(PublicConfigurationStore.self) private var publicStatus
@@ -105,6 +107,7 @@ struct AppRootView: View {
         .sheet(item: $appointmentLink) { link in AppointmentLinkView(link: link) }
         .sheet(item: $captureLink) { link in QuickCaptureView(text: link.text) }
         .onOpenURL { url in
+            if url.isFileURL, url.pathExtension.lowercased() == InvitationRules.fileExtension { openInvitationFile(url); return }
             if url.scheme == "lunahearth", url.host == "appointment", url.pathComponents.count == 3,
                let homeID = UUID(uuidString: url.pathComponents[1]), let eventID = UUID(uuidString: url.pathComponents[2]) {
                 load()
@@ -131,6 +134,18 @@ struct AppRootView: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { linkedTask = nil } } }
             }
         }
+        #if DEBUG
+        .task {
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing-received-invitation") {
+                try? await Task.sleep(for: .seconds(1))
+                receivedInvitation = ReceivedInvitation(payload: UITestFunctionsFixture.receivedInvitation)
+            }
+        }
+        #endif
+        .sheet(item: $receivedInvitation) { ReceivedInvitationView(payload: $0.payload).presentationSizing(.page) }
+        .alert("Couldn’t open invitation", isPresented: Binding(get: { invitationFileError != nil }, set: { if !$0 { invitationFileError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(invitationFileError ?? "") }
         .alert("Task unavailable", isPresented: $linkUnavailable) {
             Button("OK", role: .cancel) {}
         } message: { Text("This task isn't in the household stored on this device.") }
@@ -166,6 +181,28 @@ struct AppRootView: View {
         await MealPrepReminder().reconcile(householdID: home, tasks: repository.tasks.filter { $0.mealID != nil }.map {
             MealPrepReminderInput(id: $0.id, due: $0.dueAt, completed: $0.isCompleted)
         })
+    }
+
+    /// Reads an invitation file someone sent. It is checked in full before anything is shown, and the
+    /// copy iOS placed in the Inbox folder is removed.
+    private func openInvitationFile(_ url: URL) {
+        load()
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+            if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
+        }
+        do {
+            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            guard size <= InvitationRules.maxFileBytes else { throw InvitationError.tooLarge }
+            let payload = try InvitationRules.decode(Data(contentsOf: url))
+            guard repository.household != nil else { invitationFileError = "Set up Nam Illam first, then open the invitation again."; return }
+            receivedInvitation = ReceivedInvitation(payload: payload)
+        } catch let error as InvitationError {
+            invitationFileError = error.errorDescription
+        } catch {
+            invitationFileError = InvitationError.unreadable.errorDescription
+        }
     }
 
     private func load() {

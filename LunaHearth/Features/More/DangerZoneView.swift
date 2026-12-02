@@ -53,7 +53,7 @@ struct DangerZoneView: View {
                 Button("Cancel", role: .cancel) { }
                 Button("Delete & return to setup", role: .destructive) {
                     Task {
-                        do { try repository.resetLocalData(); try await LocalReceiptImages().removeAll() }
+                        do { try repository.resetLocalData(); try await LocalReceiptImages().removeAll(); try await FunctionInvitationFiles().removeAll() }
                         catch { self.error = userFacingError(error) }
                     }
                 }.disabled(resetConfirmation != "DELETE")

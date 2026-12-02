@@ -158,6 +158,7 @@ extension LocalHouseholdRepository {
         case "MoiEntry": if let model = moiEntries.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
         case "FunctionVendor": if let model = functionVendors.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
         case "FunctionPlanItem": if let model = functionPlanItems.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
+        case "FunctionWish": if let model = functionWishes.first(where: { $0.id == id }), !model.isDeleted { context.delete(model) }
         case "FunctionContact":
             // People stay while anything on this phone still points at them.
             guard let model = functionContacts.first(where: { $0.id == id }), !model.isDeleted else { return }
@@ -192,6 +193,7 @@ extension LocalHouseholdRepository {
         existing += try context.fetch(FetchDescriptor<MoiEntry>()).map { try BackupCodec.record($0) }
         existing += try context.fetch(FetchDescriptor<FunctionVendor>()).map { try BackupCodec.record($0) }
         existing += try context.fetch(FetchDescriptor<FunctionPlanItem>()).map { try BackupCodec.record($0) }
+        existing += try context.fetch(FetchDescriptor<FunctionWish>()).map { try BackupCodec.record($0) }
         let byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
         guard incoming.allSatisfy({ record in
             guard let old = byID[record.id] else { return true }

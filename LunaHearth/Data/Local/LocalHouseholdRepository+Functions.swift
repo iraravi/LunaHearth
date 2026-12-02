@@ -66,7 +66,7 @@ extension LocalHouseholdRepository {
     }
 
     /// Keeps the function's entry in the app's Calendar in step with its name, date and time.
-    private func syncCalendarEvent(for function: FamilyFunction, show: Bool) {
+    func syncCalendarEvent(for function: FamilyFunction, show: Bool) {
         let linked = function.calendarEventID.flatMap { id in events.first { $0.id == id } }
         guard show, let start = FunctionRules.date(day: function.day, minutes: function.startMinutes ?? 9 * 60) else {
             if let linked { removeCalendarEvent(linked) }
@@ -105,6 +105,7 @@ extension LocalHouseholdRepository {
         for guest in functionGuests where guest.functionID == id { context.delete(guest) }
         for vendor in functionVendors where vendor.functionID == id { context.delete(vendor) }
         for item in functionPlanItems where item.functionID == id { context.delete(item) }
+        for wish in functionWishes where wish.functionID == id { context.delete(wish) }
         let tasks = functionTasks.filter { $0.functionID == id }
         for link in reminderDeliveryLinks where tasks.contains(where: { $0.id == link.taskID }) { context.delete(link) }
         for task in tasks { context.delete(task) }
@@ -125,6 +126,7 @@ extension LocalHouseholdRepository {
         children += moiEntries.filter { ids.contains($0.functionID) }.map(\.id)
         children += functionVendors.filter { ids.contains($0.functionID) }.map(\.id)
         children += functionPlanItems.filter { ids.contains($0.functionID) }.map(\.id)
+        children += functionWishes.filter { ids.contains($0.functionID) }.map(\.id)
         children += functionTasks.filter { $0.functionID.map(ids.contains) == true }.map(\.id)
         children += functionGroceries.filter { $0.functionID.map(ids.contains) == true }.map(\.id)
         children += functionExpenses.filter { $0.functionID.map(ids.contains) == true }.map(\.id)

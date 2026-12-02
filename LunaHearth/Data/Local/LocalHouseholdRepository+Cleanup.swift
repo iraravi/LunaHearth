@@ -15,7 +15,7 @@ extension LocalHouseholdRepository {
         case .tasks: ids = Set(tasks.map(\.id))
         case .functions:
             ids = Set(functions.map(\.id) + functionContacts.map(\.id) + functionGuests.map(\.id) + moiEntries.map(\.id)
-                      + functionVendors.map(\.id) + functionPlanItems.map(\.id) + functionTasks.map(\.id)
+                      + functionVendors.map(\.id) + functionPlanItems.map(\.id) + functionWishes.map(\.id) + functionTasks.map(\.id)
                       + functionGroceries.map(\.id) + functionExpenses.map(\.id) + functionMeals.map(\.id))
         }
         return HouseholdCleanupPreview(householdID: household.id, householdName: household.name, scope: scope, recordIDs: ids, linkedTaskIDs: linked)

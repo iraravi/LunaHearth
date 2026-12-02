@@ -444,6 +444,17 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
     let returnGiftsPlanned: Int?
     let budgetMinorUnits: Int?
     let notes: String?
+    // Invitation design; optional so older backups still restore.
+    let inviteStyleRawValue: String?
+    let invitePaletteRawValue: String?
+    let inviteLanguageRawValue: String?
+    let inviteHeadline: String?
+    let inviteMessage: String?
+    let inviteSectionsRawValue: String?
+    let inviteReplyPhone: String?
+    let inviteUsesOwnFlyer: Bool?
+    let inviteShowsAppNote: Bool?
+    let receivedInvitationID: UUID?
     let createdAt: Date
     let modifiedAt: Date
     @MainActor init(_ model: FamilyFunction) {
@@ -452,6 +463,11 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
         hosts = model.hosts; hostedByUs = model.hostedByUs; currencyCode = model.currencyCode; moiEnabled = model.moiEnabled
         sharedWithFamily = model.sharedWithFamily; shareMoi = model.shareMoi; calendarEventID = model.calendarEventID
         returnGiftsPlanned = model.returnGiftsPlanned; budgetMinorUnits = model.budgetMinorUnits; notes = model.notes
+        inviteStyleRawValue = model.inviteStyleRawValue; invitePaletteRawValue = model.invitePaletteRawValue
+        inviteLanguageRawValue = model.inviteLanguageRawValue; inviteHeadline = model.inviteHeadline; inviteMessage = model.inviteMessage
+        inviteSectionsRawValue = model.inviteSectionsRawValue; inviteReplyPhone = model.inviteReplyPhone
+        inviteUsesOwnFlyer = model.inviteUsesOwnFlyer; inviteShowsAppNote = model.inviteShowsAppNote
+        receivedInvitationID = model.receivedInvitationID
         createdAt = model.createdAt; modifiedAt = model.modifiedAt
     }
     @MainActor func insert(into context: ModelContext) throws {
@@ -464,6 +480,11 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
         model.hostedByUs = hostedByUs; model.currencyCode = currencyCode; model.moiEnabled = moiEnabled
         model.sharedWithFamily = sharedWithFamily; model.shareMoi = shareMoi; model.calendarEventID = calendarEventID
         model.returnGiftsPlanned = returnGiftsPlanned; model.budgetMinorUnits = budgetMinorUnits; model.notes = notes
+        model.inviteStyleRawValue = inviteStyleRawValue; model.invitePaletteRawValue = invitePaletteRawValue
+        model.inviteLanguageRawValue = inviteLanguageRawValue; model.inviteHeadline = inviteHeadline; model.inviteMessage = inviteMessage
+        model.inviteSectionsRawValue = inviteSectionsRawValue; model.inviteReplyPhone = inviteReplyPhone
+        model.inviteUsesOwnFlyer = inviteUsesOwnFlyer ?? false; model.inviteShowsAppNote = inviteShowsAppNote ?? true
+        model.receivedInvitationID = receivedInvitationID
         model.createdAt = createdAt; model.modifiedAt = modifiedAt
         if model.modelContext == nil { context.insert(model) }
     }
@@ -613,6 +634,28 @@ private struct FunctionPlanItemBackupValue: Codable, Sendable {
             ?? FunctionPlanItem(id: id, householdID: householdID, functionID: functionID, minutes: minutes, title: title)
         model.householdID = householdID; model.functionID = functionID; model.minutes = minutes
         model.title = title; model.notes = notes; model.isDone = isDone
+        model.createdAt = createdAt; model.modifiedAt = modifiedAt
+        if model.modelContext == nil { context.insert(model) }
+    }
+}
+
+private struct FunctionWishBackupValue: Codable, Sendable {
+    let id: UUID
+    let householdID: UUID
+    let functionID: UUID
+    let title: String
+    let notes: String?
+    let createdAt: Date
+    let modifiedAt: Date
+    @MainActor init(_ model: FunctionWish) {
+        id = model.id; householdID = model.householdID; functionID = model.functionID; title = model.title; notes = model.notes
+        createdAt = model.createdAt; modifiedAt = model.modifiedAt
+    }
+    @MainActor func insert(into context: ModelContext) throws {
+        let targetID = id
+        let model = try context.fetch(FetchDescriptor<FunctionWish>(predicate: #Predicate { $0.id == targetID })).first
+            ?? FunctionWish(id: id, householdID: householdID, functionID: functionID, title: title)
+        model.householdID = householdID; model.functionID = functionID; model.title = title; model.notes = notes
         model.createdAt = createdAt; model.modifiedAt = modifiedAt
         if model.modelContext == nil { context.insert(model) }
     }
@@ -857,6 +900,9 @@ private struct InventoryItemBackupValue: Codable, Sendable {
     static func record(_ model: FunctionPlanItem) throws -> BackupRecord {
         BackupRecord(id: model.id, householdID: model.householdID, kind: "FunctionPlanItem", createdAt: model.createdAt, modifiedAt: model.modifiedAt, payload: try encode(FunctionPlanItemBackupValue(model)))
     }
+    static func record(_ model: FunctionWish) throws -> BackupRecord {
+        BackupRecord(id: model.id, householdID: model.householdID, kind: "FunctionWish", createdAt: model.createdAt, modifiedAt: model.modifiedAt, payload: try encode(FunctionWishBackupValue(model)))
+    }
     static func snapshot(householdID: UUID, records: [BackupRecord]) throws -> HouseholdBackup {
         guard let home = records.first(where: { $0.id == householdID && $0.kind == "Household" }) else { throw BackupError.invalidBackup }
         let name = try JSONDecoder().decode(HouseholdBackupValue.self, from: home.payload).name
@@ -1031,6 +1077,13 @@ private struct InventoryItemBackupValue: Codable, Sendable {
                 _ = try HouseholdRules.requiredName(value.name)
                 try text([value.customKind, value.venue, value.hosts])
                 try text([value.notes], limit: FunctionRules.maxNotes)
+                try text([value.inviteHeadline], limit: InvitationRules.maxHeadline)
+                try text([value.inviteMessage], limit: InvitationRules.maxMessage)
+                try text([value.inviteReplyPhone], limit: FunctionRules.maxPhone)
+                guard value.inviteStyleRawValue.map({ InviteStyle(rawValue: $0) != nil }) ?? true,
+                      value.invitePaletteRawValue.map({ InvitePalette(rawValue: $0) != nil }) ?? true,
+                      value.inviteLanguageRawValue.map({ InviteLanguage(rawValue: $0) != nil }) ?? true,
+                      InvitationRules.sections(value.inviteSectionsRawValue) != nil else { throw BackupError.invalidBackup }
                 try money(value.budgetMinorUnits, currency: value.currencyCode)
                 guard FunctionKind(rawValue: value.kindRawValue) != nil, ShoppingEntryRules.date(for: value.day) != nil,
                       (0..<1_440).contains(value.startMinutes ?? 0),
@@ -1079,6 +1132,13 @@ private struct InventoryItemBackupValue: Codable, Sendable {
                 _ = try HouseholdRules.requiredName(value.title)
                 try text([value.notes], limit: FunctionRules.maxNotes)
                 guard (0..<1_440).contains(value.minutes), kinds[value.functionID] == "FamilyFunction" else { throw BackupError.invalidBackup }
+            case "FunctionWish":
+                let value = try JSONDecoder().decode(FunctionWishBackupValue.self, from: record.payload)
+                try common(value.id, value.householdID, value.createdAt, value.modifiedAt, record)
+                _ = try HouseholdRules.requiredName(value.title)
+                try text([value.title], limit: InvitationRules.maxWish)
+                try text([value.notes], limit: FunctionRules.maxText)
+                guard kinds[value.functionID] == "FamilyFunction" else { throw BackupError.invalidBackup }
             default: throw BackupError.invalidBackup
             }
         }
@@ -1107,6 +1167,7 @@ private struct InventoryItemBackupValue: Codable, Sendable {
         case "MoiEntry": try JSONDecoder().decode(MoiEntryBackupValue.self, from: record.payload).insert(into: context)
         case "FunctionVendor": try JSONDecoder().decode(FunctionVendorBackupValue.self, from: record.payload).insert(into: context)
         case "FunctionPlanItem": try JSONDecoder().decode(FunctionPlanItemBackupValue.self, from: record.payload).insert(into: context)
+        case "FunctionWish": try JSONDecoder().decode(FunctionWishBackupValue.self, from: record.payload).insert(into: context)
         default: throw BackupError.invalidBackup
         }
     }

@@ -44,6 +44,19 @@ import Foundation
         var job = EntryDraft(kind: .task, title: "Book nadaswaram")
         job.functionID = priya
         try repository.add(job)
+        try repository.saveWish(title: "Silver kuthuvilakku", functionID: priya)
+        try repository.saveWish(title: "Brass pooja set", functionID: priya)
+    }
+
+    /// A synthetic invitation, as if a friend had sent the file in a message.
+    static var receivedInvitation: InvitationPayload {
+        let day = HouseholdDay(Calendar.current.date(byAdding: .day, value: 12, to: .now) ?? .now).key
+        return InvitationPayload(id: UUID(uuidString: "6F1C8A52-4D1B-4E7E-9E55-2B0D7A1C9F31") ?? UUID(), name: "Kumar's housewarming",
+                                 kind: .housewarming, customKind: nil, day: day, startMinutes: 6 * 60 + 30, venue: "12 Gandhi Street, Madurai",
+                                 hosts: "Kumar & Devi", headline: nil, message: nil, style: .thoranam, palette: .turmericGreen,
+                                 language: .both, replyPhone: "+91 98400 12345", guests: nil, menu: ["Sakkarai pongal", "Vadai", "Kesari"],
+                                 gifts: nil, dayPlan: [InvitationPlanLine(minutes: 390, title: "Pooja"), InvitationPlanLine(minutes: 480, title: "Breakfast")],
+                                 showsAppNote: true, ownFlyer: false, flyer: nil)
     }
 }
 #endif

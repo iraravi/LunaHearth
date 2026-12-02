@@ -27,6 +27,21 @@ import SwiftData
     var returnGiftsPlanned: Int?
     var budgetMinorUnits: Int?
     var notes: String?
+    // Invitation design. Nothing here is published: the card and files travel only in the
+    // messages the family sends (ADR-053).
+    var inviteStyleRawValue: String?
+    var invitePaletteRawValue: String?
+    var inviteLanguageRawValue: String?
+    var inviteHeadline: String?
+    var inviteMessage: String?
+    /// Comma-separated sections the family chose to show: guests, menu, gifts, dayPlan.
+    var inviteSectionsRawValue: String?
+    /// Phone guests may reply to on WhatsApp or by message; nil keeps it off the card.
+    var inviteReplyPhone: String?
+    var inviteUsesOwnFlyer: Bool = false
+    var inviteShowsAppNote: Bool = true
+    /// For a function we were invited to: the host's invitation, so a resent card updates it.
+    var receivedInvitationID: UUID?
     var createdAt: Date
     var modifiedAt: Date
     init(id: UUID = UUID(), householdID: UUID, name: String, kindRawValue: String, day: String,
@@ -134,6 +149,21 @@ import SwiftData
          currencyCode: String, createdAt: Date = .now) {
         self.id = id; self.householdID = householdID; self.functionID = functionID; self.roleRawValue = roleRawValue
         self.name = name; self.agreedMinorUnits = 0; self.advanceMinorUnits = 0; self.currencyCode = currencyCode
+        self.createdAt = createdAt; self.modifiedAt = createdAt
+    }
+}
+
+/// One gift the hosts would like, shown on the invitation only when the family chooses.
+@Model final class FunctionWish {
+    @Attribute(.unique) var id: UUID
+    var householdID: UUID
+    var functionID: UUID
+    var title: String
+    var notes: String?
+    var createdAt: Date
+    var modifiedAt: Date
+    init(id: UUID = UUID(), householdID: UUID, functionID: UUID, title: String, createdAt: Date = .now) {
+        self.id = id; self.householdID = householdID; self.functionID = functionID; self.title = title
         self.createdAt = createdAt; self.modifiedAt = createdAt
     }
 }

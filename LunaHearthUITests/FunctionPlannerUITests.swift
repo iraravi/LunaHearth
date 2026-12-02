@@ -95,6 +95,44 @@ final class FunctionPlannerUITests: XCTestCase {
         capture("Moi-Person", app: app)
     }
 
+    func testDesignAPrivateInvitationAndOpenOne() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--ui-testing-functions", "--ui-testing-received-invitation"]
+        app.launch()
+
+        // A friend's invitation opens from the file in their message and saves in one tap.
+        XCTAssertTrue(element("received.save", app: app).waitForExistence(timeout: 15))
+        XCTAssertTrue(element("invite.card", app: app).exists)
+        XCTAssertTrue(element("received.whatsapp", app: app).exists, "The host gave a reply number")
+        capture("Invitation-Received", app: app)
+        tap("received.save", app: app)
+        XCTAssertTrue(element("received.saved", app: app).waitForExistence(timeout: 5))
+        app.buttons["Done"].firstMatch.tap()
+
+        app.buttons["More"].firstMatch.tap()
+        tap("more.functions", app: app)
+        tap("function.Kumar's housewarming", app: app)
+        XCTAssertTrue(reveal("function.receivedInvitation", app: app), "The card stays with the saved function")
+        goBack(app)
+
+        // Our own function: design the card and choose what guests may see.
+        tap("function.Priya's wedding", app: app)
+        tap("function.quick.invite", app: app)
+        XCTAssertTrue(element("invite.card", app: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("invite.detailsPreview", app: app).exists, "Nothing extra is shown until it is turned on")
+        tap("invite.palette.peacock", app: app)
+        let gifts = app.switches["invite.section.gifts"].firstMatch
+        XCTAssertTrue(reveal("invite.section.gifts", app: app))
+        gifts.switches.firstMatch.exists ? gifts.switches.firstMatch.tap() : gifts.tap()
+        XCTAssertTrue(reveal("invite.detailsPreview", app: app) || element("invite.detailsPreview", app: app).exists)
+        XCTAssertTrue(reveal("invite.privacy", app: app))
+        capture("Invitation-Designer", app: app)
+        app.buttons["Close"].firstMatch.tap()
+
+        tap("function.wishes", app: app)
+        XCTAssertTrue(element("wish.Silver kuthuvilakku", app: app).waitForExistence(timeout: 5))
+    }
+
     private func element(_ id: String, app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }

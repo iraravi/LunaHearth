@@ -1,0 +1,509 @@
+import PhotosUI
+import SwiftUI
+import UIKit
+
+/// Design the invitation and send it. Nothing is uploaded: the card, a calendar file and a private
+/// Nam Illam file go only inside the message the family sends (ADR-053).
+struct InvitationDesignerView: View {
+    let functionID: UUID
+    @Environment(LocalHouseholdRepository.self) private var repository
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var draft = InvitationDraft()
+    @State private var loaded = false
+    @State private var flyer: Data?
+    @State private var photoItem: PhotosPickerItem?
+    @State private var working = false
+    @State private var error: String?
+    @State private var sending: InvitationShare?
+    @State private var width: CGFloat = 0
+    private let files = FunctionInvitationFiles()
+
+    private var wide: Bool { FunctionLayout.isWide(width: width, accessibilityText: typeSize.isAccessibilitySize) }
+    private var payload: InvitationPayload? { repository.invitationPayload(for: functionID, draft: draft, flyer: flyer) }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if wide {
+                    HStack(alignment: .top, spacing: 0) {
+                        ScrollView { preview.padding(24) }.frame(maxWidth: .infinity)
+                        form.frame(width: min(460, width * 0.5))
+                    }
+                } else {
+                    form
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .background(AppTheme.canvas)
+            .navigationTitle("Invitation").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { saveChoices(); dismiss() } }
+            }
+            .task { await load() }
+            .onChange(of: photoItem) { _, item in if let item { choose(item) } }
+            .sheet(item: $sending) { share in
+                ActivityView(items: share.items) { cleanUp(share) }.presentationDetents([.medium, .large])
+            }
+            .alert("Couldn’t make the invitation", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(error ?? "") }
+        }
+    }
+
+    private var form: some View {
+        Form {
+            if !wide { Section { preview.frame(maxWidth: .infinity) }.listRowBackground(Color.clear) }
+            Section {
+                Picker("Card", selection: $draft.usesOwnFlyer) {
+                    Text("Our design").tag(false)
+                    Text("Your own flyer").tag(true)
+                }.pickerStyle(.segmented).accessibilityIdentifier("invite.source")
+                if draft.usesOwnFlyer || draft.style == .photo {
+                    let title = flyer == nil ? (draft.usesOwnFlyer ? "Choose your flyer" : "Choose a photo")
+                        : (draft.usesOwnFlyer ? "Change flyer" : "Change photo")
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        Label(title, systemImage: "photo.on.rectangle").frame(minHeight: 44)
+                    }.accessibilityIdentifier("invite.photo")
+                }
+            } footer: {
+                Text(draft.usesOwnFlyer ? "Use a card you already have, from a printer or a designer. It is sent as it is."
+                     : "Designs are drawn on this iPhone. Pick a style and colours.")
+            }
+            if !draft.usesOwnFlyer { designSection }
+            sectionsSection
+            Section {
+                TextField("Reply number, for example +91 98400 12345", text: $draft.replyPhone)
+                    .keyboardType(.phonePad).textContentType(.telephoneNumber).accessibilityIdentifier("invite.phone")
+                Toggle("Add a line about Nam Illam", isOn: $draft.showsAppNote).accessibilityIdentifier("invite.appNote")
+            } header: { Text("Replies") } footer: {
+                Text("Guests reply to this number on WhatsApp or by message. Leave it empty to keep your number off the card.")
+            }
+            Section {
+                Button { send(pictureOnly: false) } label: {
+                    Label("Send invitation", systemImage: "paperplane").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                }.hearthGlassButton(prominent: true).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                    .disabled(working).accessibilityIdentifier("invite.send")
+                Button { send(pictureOnly: true) } label: {
+                    Label("Send the card picture only", systemImage: "photo").frame(maxWidth: .infinity, minHeight: 44)
+                }.listRowBackground(Color.clear).disabled(working).accessibilityIdentifier("invite.sendPicture")
+            } footer: {
+                Text("Choose WhatsApp, Mail or Messages. The message carries the card, a calendar entry and a Nam Illam file that saves the date in one tap. Nothing is uploaded or posted anywhere.")
+                    .accessibilityIdentifier("invite.privacy")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .disabled(!loaded)
+    }
+
+    private var designSection: some View {
+        Section("Design") {
+            Picker("Style", selection: $draft.style) {
+                ForEach(InviteStyle.allCases) { Text($0.label).tag($0) }
+            }.accessibilityIdentifier("invite.style")
+            HStack(spacing: 14) {
+                ForEach(InvitePalette.allCases) { palette in
+                    let colors = InvitationColors(palette)
+                    Button { draft.palette = palette } label: {
+                        Circle().fill(colors.background).overlay(Circle().inset(by: 9).fill(colors.ink))
+                            .overlay(Circle().stroke(draft.palette == palette ? AppTheme.accent : .clear, lineWidth: 3).padding(-4))
+                            .frame(width: 34, height: 34).frame(minWidth: 44, minHeight: 44)
+                    }.buttonStyle(.plain)
+                        .accessibilityLabel(palette.label)
+                        .accessibilityAddTraits(draft.palette == palette ? .isSelected : [])
+                        .accessibilityIdentifier("invite.palette.\(palette.rawValue)")
+                }
+            }
+            Picker("Language", selection: $draft.language) {
+                ForEach(InviteLanguage.allCases) { Text($0.label).tag($0) }
+            }.pickerStyle(.segmented).accessibilityIdentifier("invite.language")
+            TextField("Heading (optional)", text: $draft.headline).accessibilityIdentifier("invite.headline")
+            TextField("Message (optional)", text: $draft.message, axis: .vertical).lineLimit(2...5)
+                .accessibilityIdentifier("invite.message")
+        }
+    }
+
+    private var sectionsSection: some View {
+        let guests = repository.functionGuests.filter { $0.functionID == functionID && $0.statusRawValue != GuestStatus.declined.rawValue }.count
+        let menu = repository.functionMeals.filter { $0.functionID == functionID }.count
+        let gifts = repository.wishes(for: functionID).count
+        let steps = repository.functionPlanItems.filter { $0.functionID == functionID }.count
+        return Section {
+            toggle(.menu, count: menu, empty: "Add dishes in Menu first")
+            toggle(.gifts, count: gifts, empty: "Add gifts to the wish list first")
+            NavigationLink { FunctionWishListView(functionID: functionID) } label: {
+                Label("Gift wish list", systemImage: "gift")
+            }.accessibilityIdentifier("invite.editWishes")
+            toggle(.dayPlan, count: steps, empty: "Add steps in Day plan first")
+            toggle(.guests, count: guests, empty: "Add guests first")
+            if draft.sections.contains(.guests) {
+                Label("Everyone you send this to will see these names.", systemImage: "eye")
+                    .font(.footnote).foregroundStyle(AppTheme.clay)
+            }
+        } header: { Text("Show on the invitation") } footer: {
+            Text("Everything here is off unless you turn it on. Moi, spending and phone numbers are never included.")
+        }
+    }
+
+    private func toggle(_ section: InviteSection, count: Int, empty: String) -> some View {
+        Toggle(isOn: Binding(get: { draft.sections.contains(section) },
+                             set: { on in if on { draft.sections.insert(section) } else { draft.sections.remove(section) } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(section.label)
+                Text(count == 0 ? empty : "\(count) on the list").font(.caption).foregroundStyle(.secondary)
+            }
+        }.disabled(count == 0 && !draft.sections.contains(section))
+            .accessibilityIdentifier("invite.section.\(section.rawValue)")
+    }
+
+    @ViewBuilder private var preview: some View {
+        if let payload {
+            VStack(spacing: 16) {
+                InvitationPreview(payload: payload)
+                if InvitationDetailsCardView.hasDetails(payload) {
+                    InvitationDetailsCardView(payload: payload).scaledToFitWidth(InvitationCardView.size.width)
+                        .accessibilityIdentifier("invite.detailsPreview")
+                }
+            }.accessibilityElement(children: .contain).accessibilityIdentifier("invite.preview")
+        }
+    }
+
+    // MARK: Actions
+
+    private func load() async {
+        guard !loaded else { return }
+        draft = repository.invitationDraft(for: functionID)
+        if let home = repository.household?.id { flyer = try? await files.flyer(home: home, function: functionID) }
+        loaded = true
+    }
+
+    private func saveChoices() {
+        guard loaded else { return }
+        do { try repository.saveInvitation(draft, functionID: functionID) } catch { self.error = userFacingError(error) }
+    }
+
+    private func choose(_ item: PhotosPickerItem) {
+        working = true
+        Task {
+            defer { working = false; photoItem = nil }
+            do {
+                guard let home = repository.household?.id, let data = try await item.loadTransferable(type: Data.self) else {
+                    throw InvitationError.unreadable
+                }
+                let jpeg = try await files.compress(data)
+                try await files.saveFlyer(jpeg, home: home, function: functionID)
+                flyer = jpeg
+            } catch { self.error = userFacingError(error) }
+        }
+    }
+
+    private func send(pictureOnly: Bool) {
+        do {
+            try InvitationRules.validate(draft)
+            if draft.usesOwnFlyer && flyer == nil { throw InvitationError.unreadable }
+            try repository.saveInvitation(draft, functionID: functionID)
+            guard let payload else { throw HouseholdValidation.invalidReference }
+            sending = try InvitationShare.make(payload, pictureOnly: pictureOnly)
+        } catch InvitationError.unreadable where draft.usesOwnFlyer && flyer == nil {
+            error = "Choose your flyer first, or switch to Our design."
+        } catch { self.error = userFacingError(error) }
+    }
+
+    private func cleanUp(_ share: InvitationShare) {
+        try? FileManager.default.removeItem(at: share.folder)
+        sending = nil
+    }
+}
+
+/// Files for one send, in a temporary folder removed when the share sheet closes.
+struct InvitationShare: Identifiable {
+    let id = UUID()
+    let folder: URL
+    let items: [Any]
+
+    @MainActor static func make(_ payload: InvitationPayload, pictureOnly: Bool) throws -> InvitationShare {
+        let root = FileManager.default.temporaryDirectory.appending(path: "Invitations", directoryHint: .isDirectory)
+        try? FileManager.default.removeItem(at: root)
+        let folder = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let base = InvitationRules.fileName(payload)
+        guard let front = InvitationRenderer.front(payload) else { throw InvitationError.unreadable }
+        var urls: [URL] = []
+        func write(_ data: Data, _ name: String) throws {
+            let url = folder.appending(path: name)
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+            urls.append(url)
+        }
+        try write(front, base + ".jpg")
+        if let details = InvitationRenderer.details(payload) { try write(details, base + " details.jpg") }
+        if !pictureOnly {
+            try write(Data(InvitationRules.calendar(payload).utf8), base + ".ics")
+            try write(InvitationRules.encode(payload), base + "." + InvitationRules.fileExtension)
+        }
+        return InvitationShare(folder: folder, items: [InvitationRules.shareText(payload)] + urls)
+    }
+}
+
+/// The front card, scaled down to the space it has.
+struct InvitationPreview: View {
+    let payload: InvitationPayload
+
+    var body: some View {
+        Group {
+            if payload.ownFlyer, let data = payload.flyer, let image = UIImage(data: data) {
+                Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: InvitationCardView.size.width)
+                    .accessibilityLabel("Your flyer")
+            } else {
+                InvitationCardView(payload: payload, photo: InvitationRenderer.photo(payload))
+                    .scaledToFitWidth(InvitationCardView.size.width)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+        .accessibilityIdentifier("invite.card")
+    }
+}
+
+private struct FitWidth: ViewModifier {
+    let designWidth: CGFloat
+    @State private var available: CGFloat = 0
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        let scale = available > 0 ? min(1, available / designWidth) : 1
+        Color.clear
+            .frame(maxWidth: designWidth)
+            .frame(height: height * scale)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+            .overlay(alignment: .top) {
+                content.fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .scaleEffect(scale, anchor: .top)
+            }
+    }
+}
+
+extension View {
+    /// Shows a fixed-size design at full size, or smaller when the space is narrower.
+    func scaledToFitWidth(_ width: CGFloat) -> some View { modifier(FitWidth(designWidth: width)) }
+}
+
+struct ActivityView: UIViewControllerRepresentable {
+    let items: [Any]
+    let finished: () -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.excludedActivityTypes = [.assignToContact, .addToReadingList, .postToFacebook, .postToTwitter, .postToWeibo,
+                                            .postToVimeo, .postToFlickr, .postToTencentWeibo, .openInIBooks]
+        controller.completionWithItemsHandler = { _, _, _, _ in finished() }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+// MARK: Gift wish list
+
+/// Gifts the hosts would like. Shown on the invitation only when the family turns it on.
+struct FunctionWishListView: View {
+    let functionID: UUID
+    @Environment(LocalHouseholdRepository.self) private var repository
+    @State private var newWish = ""
+    @State private var editing: FunctionWish?
+    @State private var error: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let wishes = repository.wishes(for: functionID)
+        List {
+            Section {
+                HStack {
+                    TextField("Add a gift, for example Silver lamp", text: $newWish)
+                        .focused($focused).submitLabel(.done).onSubmit(add)
+                        .accessibilityIdentifier("wishes.new")
+                    Button("Add", systemImage: "plus.circle.fill", action: add).labelStyle(.iconOnly).font(.title2)
+                        .disabled(newWish.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .accessibilityIdentifier("wishes.add")
+                }.frame(minHeight: 44).listRowBackground(AppTheme.surface)
+            } footer: {
+                Text("Kept on this iPhone. Guests see it only if you turn on Gift wish list for the invitation.")
+            }
+            if !wishes.isEmpty {
+                Section {
+                    ForEach(wishes) { wish in
+                        Button { editing = wish } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(wish.title).foregroundStyle(.primary)
+                                if let notes = wish.notes { Text(notes).font(.caption).foregroundStyle(.secondary) }
+                            }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain).listRowBackground(AppTheme.surface)
+                            .swipeActions { Button("Delete", role: .destructive) { run { try repository.deleteWish(wish.id) } } }
+                            .accessibilityIdentifier("wish.\(wish.title)")
+                    }
+                } header: { Text("\(wishes.count) \(wishes.count == 1 ? "gift" : "gifts")") }
+            }
+        }
+        .scrollContentBackground(.hidden).background(AppTheme.canvas)
+        .navigationTitle("Gift wish list")
+        .sheet(item: $editing) { WishEditor(wish: $0, functionID: functionID) }
+        .alert("Couldn’t save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(error ?? "") }
+    }
+
+    private func add() {
+        let title = newWish.trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty else { return }
+        run { try repository.saveWish(title: title, functionID: functionID); newWish = ""; focused = true }
+    }
+
+    private func run(_ work: () throws -> Void) {
+        do { try work() } catch { self.error = userFacingError(error) }
+    }
+}
+
+private struct WishEditor: View {
+    let wish: FunctionWish
+    let functionID: UUID
+    @Environment(LocalHouseholdRepository.self) private var repository
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var notes = ""
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Gift", text: $title).accessibilityIdentifier("wish.title")
+                TextField("Note, for example where to buy it", text: $notes, axis: .vertical)
+                Button("Delete gift", role: .destructive) {
+                    do { try repository.deleteWish(wish.id); dismiss() } catch { self.error = userFacingError(error) }
+                }
+                if let error { Text(error).foregroundStyle(AppTheme.clay) }
+            }
+            .navigationTitle("Gift").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        do { try repository.saveWish(title: title, notes: notes, functionID: functionID, editing: wish.id); dismiss() }
+                        catch { self.error = userFacingError(error) }
+                    }
+                }
+            }
+            .onAppear { title = wish.title; notes = wish.notes ?? "" }
+        }
+    }
+}
+
+// MARK: Received invitations
+
+struct ReceivedInvitation: Identifiable {
+    let payload: InvitationPayload
+    var id: UUID { payload.id }
+}
+
+/// An invitation someone sent us. Read from the file in the message; saved only when we tap Save.
+struct ReceivedInvitationView: View {
+    let payload: InvitationPayload
+    @Environment(LocalHouseholdRepository.self) private var repository
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @AppStorage("functions.replyName") private var replyName = ""
+    @State private var coming = true
+    @State private var people = 2
+    @State private var error: String?
+    @State private var justSaved = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    InvitationPreview(payload: payload)
+                    if InvitationDetailsCardView.hasDetails(payload) {
+                        InvitationDetailsCardView(payload: payload).scaledToFitWidth(InvitationCardView.size.width)
+                    }
+                    saveCard
+                    if let phone = payload.replyPhone { replyCard(phone) }
+                }
+                .padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity)
+            }
+            .background(AppTheme.canvas)
+            .navigationTitle("Invitation").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+            .alert("Couldn’t save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(error ?? "") }
+        }
+    }
+
+    @ViewBuilder private var saveCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(InvitationRules.whenText(payload), systemImage: "clock").font(.subheadline)
+            if let venue = payload.venue { Label(venue, systemImage: "mappin.and.ellipse").font(.subheadline) }
+            switch repository.receivedState(payload) {
+            case .ours:
+                Label("This is your own function.", systemImage: "house").font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent).accessibilityIdentifier("received.ours")
+            case .saved:
+                Label(justSaved ? "Saved in Functions and Calendar" : "Already in your Functions", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.accent)
+                    .accessibilityIdentifier("received.saved")
+                if !justSaved {
+                    Button("Update with this card", action: save).frame(minHeight: 44).accessibilityIdentifier("received.update")
+                }
+            case .new:
+                Button(action: save) {
+                    Label("Save to my functions", systemImage: "calendar.badge.plus").font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }.hearthGlassButton(prominent: true).accessibilityIdentifier("received.save")
+                Text("Adds it to Functions and Calendar on this iPhone, so you can write the moi you give. Nothing is sent back.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }.functionCard(padding: 18)
+    }
+
+    private func replyCard(_ phone: String) -> some View {
+        let text = InvitationRules.replyText(name: replyName, coming: coming, people: people, function: payload.name)
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Reply to the hosts").font(.headline).accessibilityAddTraits(.isHeader)
+            Picker("Reply", selection: $coming) {
+                Text("We're coming").tag(true)
+                Text("Can't come").tag(false)
+            }.pickerStyle(.segmented).accessibilityIdentifier("received.coming")
+            if coming {
+                Stepper("\(people) \(people == 1 ? "person" : "people")", value: $people, in: 1...30)
+                    .accessibilityIdentifier("received.people")
+            }
+            TextField("Your name", text: $replyName).textContentType(.name).accessibilityIdentifier("received.name")
+            Text(text).font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Button {
+                    guard let url = InvitationRules.whatsAppURL(phone: phone, text: text) else { return }
+                    openURL(url) { accepted in
+                        if !accepted, let sms = InvitationRules.messageURL(phone: phone, text: text) { openURL(sms) }
+                    }
+                } label: { Label("WhatsApp", systemImage: "bubble.left.and.bubble.right").frame(maxWidth: .infinity, minHeight: 44) }
+                    .hearthGlassButton(prominent: true).accessibilityIdentifier("received.whatsapp")
+                Button {
+                    if let url = InvitationRules.messageURL(phone: phone, text: text) { openURL(url) }
+                } label: { Label("Message", systemImage: "message").frame(maxWidth: .infinity, minHeight: 44) }
+                    .hearthGlassButton().accessibilityIdentifier("received.message")
+            }
+        }.functionCard(padding: 18)
+    }
+
+    private func save() {
+        do {
+            let id = try repository.importInvitation(payload)
+            if let home = repository.household?.id {
+                let payload = payload
+                Task { try? await FunctionInvitationFiles().saveReceived(payload, home: home, function: id) }
+            }
+            justSaved = true
+        } catch { self.error = userFacingError(error) }
+    }
+}

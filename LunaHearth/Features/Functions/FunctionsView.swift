@@ -63,6 +63,10 @@ struct FunctionsView: View {
             }
         }
         .sheet(isPresented: $creating) { FunctionEditor() }
+        .task {
+            guard let home = repository.household?.id else { return }
+            try? await FunctionInvitationFiles().prune(home: home, keeping: Set(repository.functions.map(\.id)))
+        }
         .task(id: repository.writeRevision) {
             guard remindersOn else { return }
             await MoiReminders.reschedule(MoiRules.upcoming(repository.moiLedger.filter(\.owesReturn), today: HouseholdDay(.now).key))

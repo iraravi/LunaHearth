@@ -173,7 +173,7 @@ private struct MorePreferencesView: View {
                 #if DEBUG
                 Button("Delete Local Household", role: .destructive) {
                     Task {
-                        do { try repository.resetLocalData(); try await LocalReceiptImages().removeAll() }
+                        do { try repository.resetLocalData(); try await LocalReceiptImages().removeAll(); try await FunctionInvitationFiles().removeAll() }
                         catch { self.error = userFacingError(error) }
                     }
                 }
