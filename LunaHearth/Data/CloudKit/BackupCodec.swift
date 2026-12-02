@@ -455,6 +455,9 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
     let inviteUsesOwnFlyer: Bool?
     let inviteShowsAppNote: Bool?
     let receivedInvitationID: UUID?
+    let inviteRepliesInApp: Bool?
+    let inviteReplyBox: String?
+    let inviteReplyKey: Data?
     let createdAt: Date
     let modifiedAt: Date
     @MainActor init(_ model: FamilyFunction) {
@@ -468,6 +471,7 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
         inviteSectionsRawValue = model.inviteSectionsRawValue; inviteReplyPhone = model.inviteReplyPhone
         inviteUsesOwnFlyer = model.inviteUsesOwnFlyer; inviteShowsAppNote = model.inviteShowsAppNote
         receivedInvitationID = model.receivedInvitationID
+        inviteRepliesInApp = model.inviteRepliesInApp; inviteReplyBox = model.inviteReplyBox; inviteReplyKey = model.inviteReplyKey
         createdAt = model.createdAt; modifiedAt = model.modifiedAt
     }
     @MainActor func insert(into context: ModelContext) throws {
@@ -485,6 +489,7 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
         model.inviteSectionsRawValue = inviteSectionsRawValue; model.inviteReplyPhone = inviteReplyPhone
         model.inviteUsesOwnFlyer = inviteUsesOwnFlyer ?? false; model.inviteShowsAppNote = inviteShowsAppNote ?? true
         model.receivedInvitationID = receivedInvitationID
+        model.inviteRepliesInApp = inviteRepliesInApp ?? true; model.inviteReplyBox = inviteReplyBox; model.inviteReplyKey = inviteReplyKey
         model.createdAt = createdAt; model.modifiedAt = modifiedAt
         if model.modelContext == nil { context.insert(model) }
     }
@@ -528,12 +533,16 @@ private struct FunctionGuestBackupValue: Codable, Sendable {
     let headCount: Int
     let returnGiftGiven: Bool
     let notes: String?
+    let invitedAt: Date?
+    let inviteCode: String?
+    let repliedAt: Date?
     let createdAt: Date
     let modifiedAt: Date
     @MainActor init(_ model: FunctionGuest) {
         id = model.id; householdID = model.householdID; functionID = model.functionID; contactID = model.contactID
         statusRawValue = model.statusRawValue; headCount = model.headCount; returnGiftGiven = model.returnGiftGiven
-        notes = model.notes; createdAt = model.createdAt; modifiedAt = model.modifiedAt
+        notes = model.notes; invitedAt = model.invitedAt; inviteCode = model.inviteCode; repliedAt = model.repliedAt
+        createdAt = model.createdAt; modifiedAt = model.modifiedAt
     }
     @MainActor func insert(into context: ModelContext) throws {
         let targetID = id
@@ -541,7 +550,8 @@ private struct FunctionGuestBackupValue: Codable, Sendable {
             ?? FunctionGuest(id: id, householdID: householdID, functionID: functionID, contactID: contactID)
         model.householdID = householdID; model.functionID = functionID; model.contactID = contactID
         model.statusRawValue = statusRawValue; model.headCount = headCount; model.returnGiftGiven = returnGiftGiven
-        model.notes = notes; model.createdAt = createdAt; model.modifiedAt = modifiedAt
+        model.notes = notes; model.invitedAt = invitedAt; model.inviteCode = inviteCode; model.repliedAt = repliedAt
+        model.createdAt = createdAt; model.modifiedAt = modifiedAt
         if model.modelContext == nil { context.insert(model) }
     }
 }
@@ -1083,7 +1093,10 @@ private struct InventoryItemBackupValue: Codable, Sendable {
                 guard value.inviteStyleRawValue.map({ InviteStyle(rawValue: $0) != nil }) ?? true,
                       value.invitePaletteRawValue.map({ InvitePalette(rawValue: $0) != nil }) ?? true,
                       value.inviteLanguageRawValue.map({ InviteLanguage(rawValue: $0) != nil }) ?? true,
-                      InvitationRules.sections(value.inviteSectionsRawValue) != nil else { throw BackupError.invalidBackup }
+                      InvitationRules.sections(value.inviteSectionsRawValue) != nil,
+                      value.inviteReplyBox.map(InvitationReplyRules.isBox) ?? true,
+                      value.inviteReplyKey.map(InvitationReplyRules.isPrivateKey) ?? true,
+                      (value.inviteReplyBox == nil) == (value.inviteReplyKey == nil) else { throw BackupError.invalidBackup }
                 try money(value.budgetMinorUnits, currency: value.currencyCode)
                 guard FunctionKind(rawValue: value.kindRawValue) != nil, ShoppingEntryRules.date(for: value.day) != nil,
                       (0..<1_440).contains(value.startMinutes ?? 0),
@@ -1105,6 +1118,7 @@ private struct InventoryItemBackupValue: Codable, Sendable {
                 try common(value.id, value.householdID, value.createdAt, value.modifiedAt, record)
                 try text([value.notes], limit: FunctionRules.maxNotes)
                 guard GuestStatus(rawValue: value.statusRawValue) != nil, (1...999).contains(value.headCount),
+                      value.inviteCode.map(InvitationReplyRules.isCode) ?? true,
                       kinds[value.functionID] == "FamilyFunction", kinds[value.contactID] == "FunctionContact" else { throw BackupError.invalidBackup }
             case "MoiEntry":
                 let value = try JSONDecoder().decode(MoiEntryBackupValue.self, from: record.payload)

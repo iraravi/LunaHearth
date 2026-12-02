@@ -83,6 +83,7 @@ struct InvitationDraft: Equatable, Sendable {
     var replyPhone = ""
     var usesOwnFlyer = false
     var showsAppNote = true
+    var repliesInApp = true
 }
 
 enum InvitationError: LocalizedError, Equatable {
@@ -132,6 +133,14 @@ struct InvitationPayload: Codable, Equatable, Sendable {
     let ownFlyer: Bool
     /// A JPEG the family chose or the photo for the Photo design, re-encoded without metadata.
     let flyer: Data?
+    /// Where a guest's Nam Illam drops a sealed reply, and the host's public key that seals it (ADR-054).
+    var replyBox: String? = nil
+    var replyKey: Data? = nil
+    /// Set only in an invitation sent to one guest, so their reply matches them exactly.
+    var guestCode: String? = nil
+    var guestName: String? = nil
+
+    var repliesInApp: Bool { replyBox != nil && replyKey != nil }
 
     var kindLabel: String { kind == .other && !(customKind ?? "").isEmpty ? customKind ?? "" : kind.rawValue }
 }
@@ -212,7 +221,12 @@ enum InvitationRules {
               (payload.guests ?? []).count <= maxGuests, (payload.guests ?? []).allSatisfy({ !$0.isEmpty && $0.count <= FunctionRules.maxText }),
               (payload.dayPlan ?? []).count <= maxListItems,
               (payload.dayPlan ?? []).allSatisfy({ (0..<1_440).contains($0.minutes) && !$0.title.isEmpty && $0.title.count <= FunctionRules.maxText }),
-              (payload.flyer?.count ?? 0) <= maxFlyerBytes, !payload.ownFlyer || payload.flyer != nil else { throw InvitationError.unreadable }
+              (payload.flyer?.count ?? 0) <= maxFlyerBytes, !payload.ownFlyer || payload.flyer != nil,
+              (payload.replyBox == nil) == (payload.replyKey == nil),
+              payload.replyBox.map(InvitationReplyRules.isBox) ?? true,
+              payload.replyKey.map(InvitationReplyRules.isPublicKey) ?? true,
+              payload.guestCode.map(InvitationReplyRules.isCode) ?? true,
+              short(payload.guestName, FunctionRules.maxText) else { throw InvitationError.unreadable }
     }
 
     static func fileName(_ payload: InvitationPayload) -> String {

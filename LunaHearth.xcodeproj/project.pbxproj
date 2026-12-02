@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		002543620D536F472934371C /* InvitationReplyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 143FB81A53872848DE07D011 /* InvitationReplyTests.swift */; };
 		002F56E4C4A45E00BE6CD2F2 /* HouseholdSupportArticle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A50F2F35F5CAAD08F1F6E0 /* HouseholdSupportArticle.swift */; };
 		0031DE74B2A5155D935F317C /* HomeWorkspaceLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D7324B1EF0F43F13F5DB99 /* HomeWorkspaceLayoutTests.swift */; };
 		028D457D12A21D083864BE5A /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40B495C18D5B849C35BC4219 /* CalendarView.swift */; };
@@ -58,6 +59,7 @@
 		19E1F8F391736168612EDAE8 /* TodayAttentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4650F5D9886D99146AAA74B5 /* TodayAttentionTests.swift */; };
 		1A68A41B4FDDAB93CA8C8E00 /* ReceiptLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D02BBAB6934802DC3AF389A /* ReceiptLayoutTests.swift */; };
 		1AA52049EE9B2A104666B68C /* LunaHearthWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 50085D093DA9F23C19BCA761 /* LunaHearthWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1AD82A6485CDA89C7F761CF0 /* InvitationRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB686992C352CC00C8E80D6A /* InvitationRelay.swift */; };
 		1B99F1541D57C7D006E36781 /* ForegroundRefreshLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B360DCE5AD25591529C13345 /* ForegroundRefreshLoopTests.swift */; };
 		1BB8D490A13EF39333519700 /* FamilyWeekRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE80FC56024C97C91DD58E1D /* FamilyWeekRules.swift */; };
 		1BBE195C38746DBB6AE2C4CD /* ReminderDeliveryCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B9DD2CB7BB7ADC6EADDD289 /* ReminderDeliveryCoordinator.swift */; };
@@ -130,6 +132,7 @@
 		50B183410897080FB0516DD5 /* QuickCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D462D1A53886B8564A18B6C8 /* QuickCaptureView.swift */; };
 		51AB494A48651DBA35C2F7D4 /* india-bazaar-weighed-produce.txt in Resources */ = {isa = PBXBuildFile; fileRef = D08EE9D9E4EAC9BB2A1134B7 /* india-bazaar-weighed-produce.txt */; };
 		52AFCF511D76DC42734897F2 /* FamilyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30700781CE253206DAE048A6 /* FamilyView.swift */; };
+		533F303D370E9711FDC2C902 /* InvitationRecipients.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02106D62D8510C6775609DB /* InvitationRecipients.swift */; };
 		54C06C0F4024708F2E3809BC /* AppointmentLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67201B0B9D32306EEDD7093E /* AppointmentLink.swift */; };
 		54E37B683384C4448DC9AFB9 /* ItemCodeReceiptDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB237943290938136EE4C17A /* ItemCodeReceiptDetails.swift */; };
 		54ED4452F062951689E58705 /* InventoryAttentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27FB8F9DA42A2C5FA63484F8 /* InventoryAttentionTests.swift */; };
@@ -368,6 +371,7 @@
 		ED1C0ECED51D17CEC7583EE2 /* PurchaseEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AA763FD2AE392FF6501D13F /* PurchaseEntry.swift */; };
 		ED72C147FE2E3E3C5E0565C9 /* HouseholdSharingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 905E6A418A0785F240C4F00D /* HouseholdSharingController.swift */; };
 		EE7D0AB3932297B11D588188 /* MoiRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EA505ED107115BC4DAAF2B /* MoiRules.swift */; };
+		EEC6FE816EDE1E030A2220A8 /* InvitationReplyRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820045197D935725E6AF7B8E /* InvitationReplyRules.swift */; };
 		EF1B6DB2621EF5217492E6D4 /* ReceiptPurchaseDetailsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AD16C77FBDF794FEA53B85A /* ReceiptPurchaseDetailsTests.swift */; };
 		EF70891ECC4200DE3D4AD111 /* RepeatPurchaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1F8A4D5F6B4A67222D805C /* RepeatPurchaseTests.swift */; };
 		EF8FB64039C6C81B37A3BC3A /* InteractiveFloorPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A506ED8C7A5524DE05A28783 /* InteractiveFloorPlan.swift */; };
@@ -487,6 +491,7 @@
 		12EA2DE8F0C968108A5D89FD /* HouseholdCleanupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseholdCleanupTests.swift; sourceTree = "<group>"; };
 		13D71927031C874EF1924D52 /* ReceiptExtractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptExtractionTests.swift; sourceTree = "<group>"; };
 		13EFE6CB71F837A8A38845FC /* PantryPhotoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PantryPhotoTests.swift; sourceTree = "<group>"; };
+		143FB81A53872848DE07D011 /* InvitationReplyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvitationReplyTests.swift; sourceTree = "<group>"; };
 		149894018492A3AF52D42033 /* LocalHouseholdRepository+Sharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalHouseholdRepository+Sharing.swift"; sourceTree = "<group>"; };
 		14CC13274AA02A57089B3ECF /* VirtualPantryRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualPantryRules.swift; sourceTree = "<group>"; };
 		14EAEB7F3F8FAD95D4A67F5D /* MoiRegisterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoiRegisterView.swift; sourceTree = "<group>"; };
@@ -659,6 +664,7 @@
 		81C93A226649AD62E715FE50 /* HomeSetupProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSetupProgress.swift; sourceTree = "<group>"; };
 		81DA462507D518301CD3AD85 /* HouseholdInvitationLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseholdInvitationLink.swift; sourceTree = "<group>"; };
 		81E48C361AF2D27D64E512E4 /* ReceiptReconciliationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptReconciliationTests.swift; sourceTree = "<group>"; };
+		820045197D935725E6AF7B8E /* InvitationReplyRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvitationReplyRules.swift; sourceTree = "<group>"; };
 		82AF957D3DDAE2173C203F26 /* HomeLayoutPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLayoutPreview.swift; sourceTree = "<group>"; };
 		835F91D30FEBAD93FF1DDD73 /* ShoppingPurchaseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingPurchaseSheet.swift; sourceTree = "<group>"; };
 		836AA8053C474EC52CA1F82E /* ReceiptPurchaseMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptPurchaseMatching.swift; sourceTree = "<group>"; };
@@ -769,6 +775,7 @@
 		C88A63FE47AF2709C8C8384C /* IngredientMatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngredientMatchingTests.swift; sourceTree = "<group>"; };
 		C8FC1B8068BEC2C4362F0927 /* FunctionItemsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FunctionItemsView.swift; sourceTree = "<group>"; };
 		CB4972168F59DABA1D4EF80D /* AICapabilityEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICapabilityEnvironment.swift; sourceTree = "<group>"; };
+		CB686992C352CC00C8E80D6A /* InvitationRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvitationRelay.swift; sourceTree = "<group>"; };
 		CB91EC24675684A5A1D802BF /* HomeWorkspaceLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWorkspaceLayout.swift; sourceTree = "<group>"; };
 		CE7E0E96BAD8D8C80D16B145 /* OnDeviceTodayBriefService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceTodayBriefService.swift; sourceTree = "<group>"; };
 		CE80FC56024C97C91DD58E1D /* FamilyWeekRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyWeekRules.swift; sourceTree = "<group>"; };
@@ -804,6 +811,7 @@
 		DDD18F0AADF791FBE4A3E4A1 /* CalendarDeliveryLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDeliveryLink.swift; sourceTree = "<group>"; };
 		DEE62438ADDE9A9B0323FC6C /* ReceiptRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptRecoveryTests.swift; sourceTree = "<group>"; };
 		DEF3DA361B4BC919CF277CD3 /* ShoppingSuggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingSuggestions.swift; sourceTree = "<group>"; };
+		E02106D62D8510C6775609DB /* InvitationRecipients.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvitationRecipients.swift; sourceTree = "<group>"; };
 		E19D39D3756672C2DD53BF55 /* ReceiptExtraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptExtraction.swift; sourceTree = "<group>"; };
 		E24E64D2FD739C12599915DB /* HouseholdRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseholdRulesTests.swift; sourceTree = "<group>"; };
 		E27F0BE9A9788FE313C14C7E /* HomeSetupGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSetupGuideView.swift; sourceTree = "<group>"; };
@@ -1264,6 +1272,7 @@
 				50A50F2F35F5CAAD08F1F6E0 /* HouseholdSupportArticle.swift */,
 				D6BB550B1D3BEDBC727B1F51 /* IngredientMatching.swift */,
 				7A9EF9F63E6F1DCC6CFD2CAA /* InventoryRules.swift */,
+				820045197D935725E6AF7B8E /* InvitationReplyRules.swift */,
 				3A06B36A5599300A2BCB9CA0 /* InvitationRules.swift */,
 				DB237943290938136EE4C17A /* ItemCodeReceiptDetails.swift */,
 				C3C291D28769E31EB42E608E /* MealCooking.swift */,
@@ -1364,6 +1373,7 @@
 				953D4DDCD2E6860F5F3ED744 /* FunctionMoneyViews.swift */,
 				60A8FF437DA5E61A32074908 /* FunctionsView.swift */,
 				47C1961E6FE017233A02B8C1 /* InvitationCardView.swift */,
+				E02106D62D8510C6775609DB /* InvitationRecipients.swift */,
 				D7156A71D6B2885DBD5B8117 /* InvitationViews.swift */,
 				1D2EEA2AB6AB939FD39F1A11 /* MoiExport.swift */,
 				EB412B3AB81B01C841AB7661 /* MoiNotebookImportView.swift */,
@@ -1399,6 +1409,7 @@
 			isa = PBXGroup;
 			children = (
 				B057404B30ABD40FC01C068B /* FunctionInvitationFiles.swift */,
+				CB686992C352CC00C8E80D6A /* InvitationRelay.swift */,
 			);
 			path = Invitations;
 			sourceTree = "<group>";
@@ -1663,6 +1674,7 @@
 				27FB8F9DA42A2C5FA63484F8 /* InventoryAttentionTests.swift */,
 				0CAD1A7A545149D4A4E77296 /* InventoryTests.swift */,
 				9C1A47C332451E044B90C2A6 /* InvitationHandoffTests.swift */,
+				143FB81A53872848DE07D011 /* InvitationReplyTests.swift */,
 				8FB9894FC038F1B9B5E3B8E6 /* LocalRepositoryTests.swift */,
 				1152F566014C0889336BC25B /* MealCookingTests.swift */,
 				D14C2F9D2CB0CFB948E525F1 /* MealSuggestionTests.swift */,
@@ -1997,6 +2009,7 @@
 				54ED4452F062951689E58705 /* InventoryAttentionTests.swift in Sources */,
 				69A680991DDD8DF61F59AC40 /* InventoryTests.swift in Sources */,
 				32F7C3DA1282A7A4BD9F6080 /* InvitationHandoffTests.swift in Sources */,
+				002543620D536F472934371C /* InvitationReplyTests.swift in Sources */,
 				88934CAEB7BE0EB7DE1BE412 /* LocalRepositoryTests.swift in Sources */,
 				B768FE8AF2F503D91FFE5CF9 /* MealCookingTests.swift in Sources */,
 				F70EDDCCBFE0A0CBB3584DD3 /* MealSuggestionTests.swift in Sources */,
@@ -2178,6 +2191,9 @@
 				C49F78089A35C83CE8BAF9C3 /* InventoryView.swift in Sources */,
 				3CCD15BAA4B748AABC424683 /* InvitationCardView.swift in Sources */,
 				741BE8727AEDCB6EA1A4CDB3 /* InvitationDeliveryStatus.swift in Sources */,
+				533F303D370E9711FDC2C902 /* InvitationRecipients.swift in Sources */,
+				1AD82A6485CDA89C7F761CF0 /* InvitationRelay.swift in Sources */,
+				EEC6FE816EDE1E030A2220A8 /* InvitationReplyRules.swift in Sources */,
 				E53CB612840D8F61A1F68BB1 /* InvitationRules.swift in Sources */,
 				1DC2CFA990D2628C3B391762 /* InvitationSendSheet.swift in Sources */,
 				69D5A2717AECB65982D2C617 /* InvitationViews.swift in Sources */,

@@ -178,6 +178,7 @@ struct AppRootView: View {
         await personal.refresh(repository)
         await appointmentAlerts.refresh(repository)
         await calendarDelivery.run(repository)
+        if !ProcessInfo.processInfo.arguments.contains("--ui-testing") { await InvitationReplyInbox.collect(repository) }
         await MealPrepReminder().reconcile(householdID: home, tasks: repository.tasks.filter { $0.mealID != nil }.map {
             MealPrepReminderInput(id: $0.id, due: $0.dueAt, completed: $0.isCompleted)
         })

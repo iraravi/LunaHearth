@@ -103,10 +103,17 @@ final class FunctionPlannerUITests: XCTestCase {
         // A friend's invitation opens from the file in their message and saves in one tap.
         XCTAssertTrue(element("received.save", app: app).waitForExistence(timeout: 15))
         XCTAssertTrue(element("invite.card", app: app).exists)
-        XCTAssertTrue(element("received.whatsapp", app: app).exists, "The host gave a reply number")
         capture("Invitation-Received", app: app)
         tap("received.save", app: app)
         XCTAssertTrue(element("received.saved", app: app).waitForExistence(timeout: 5))
+        // A sealed reply straight from the app; the chat buttons stay for anyone who prefers them.
+        XCTAssertTrue(reveal("received.whatsapp", app: app), "The host gave a reply number")
+        let name = app.textFields["received.name"]
+        XCTAssertTrue(reveal("received.name", app: app))
+        name.tap(); name.typeText("Selvi\n")
+        tap("received.sendReply", app: app)
+        XCTAssertTrue(element("received.replySent", app: app).waitForExistence(timeout: 5))
+        capture("Invitation-Reply", app: app)
         app.buttons["Done"].firstMatch.tap()
 
         app.buttons["More"].firstMatch.tap()
@@ -125,6 +132,12 @@ final class FunctionPlannerUITests: XCTestCase {
         XCTAssertTrue(reveal("invite.section.gifts", app: app))
         gifts.switches.firstMatch.exists ? gifts.switches.firstMatch.tap() : gifts.tap()
         XCTAssertTrue(reveal("invite.detailsPreview", app: app) || element("invite.detailsPreview", app: app).exists)
+        // Pick who it goes to, so they land on the guest list as Invited.
+        tap("invite.fromGuests", app: app)
+        tap("invite.pickGuest.Anitha", app: app)
+        tap("invite.pickGuest.done", app: app)
+        XCTAssertTrue(reveal("invite.recipient.guests", app: app))
+        XCTAssertTrue(reveal("invite.repliesInApp", app: app))
         XCTAssertTrue(reveal("invite.privacy", app: app))
         capture("Invitation-Designer", app: app)
         app.buttons["Close"].firstMatch.tap()

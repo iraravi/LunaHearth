@@ -40,3 +40,14 @@ LHBackupManifest, LHHouseholdEntity, cloudkit.share and their indexes/default ro
 This resolves the earlier schema prerequisite. App household data still uses
 owner-private and participant-shared databases; no public records were uploaded.
 Physical two-account sync, restore and failure testing remain required.
+
+## Sealed invitation replies (ADR-054) — publisher step before TestFlight
+
+Guests' replies use one public-database record type. Development builds create it automatically on the first reply. Before TestFlight or App Store users can send replies, the publisher sets it up in CloudKit Console (container `iCloud.com.neuralluna.lunahearth`):
+
+1. Schema → Record Types → `InviteReply`, with fields `box` (String) and `sealed` (Bytes). Add nothing else.
+2. Indexes: `box` **Queryable**. Do not make `recordName` or any other field queryable; replies must not be listable.
+3. Security Roles for `InviteReply`: **World**: none. **Authenticated**: Create, Read, Write, so the host's phone can delete a reply once it has collected it. **Creator**: Read, Write.
+4. Deploy Schema Changes to Production.
+
+Until this is deployed, sending a reply in TestFlight shows "couldn't be sent through iCloud" and the guest can still reply on WhatsApp. Hosts' phones skip the check silently. A record holds only a random mailbox name and a sealed box (ChaCha20-Poly1305 with a one-time X25519 key). Without the host's private key nobody, including Apple and the publisher, can read a name, function, phone or answer.

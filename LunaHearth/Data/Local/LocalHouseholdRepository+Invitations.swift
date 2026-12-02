@@ -39,6 +39,7 @@ extension LocalHouseholdRepository {
         draft.replyPhone = function.inviteReplyPhone ?? ""
         draft.usesOwnFlyer = function.inviteUsesOwnFlyer
         draft.showsAppNote = function.inviteShowsAppNote
+        draft.repliesInApp = function.inviteRepliesInApp
         return draft
     }
 
@@ -55,12 +56,17 @@ extension LocalHouseholdRepository {
             function.inviteReplyPhone = FunctionRules.clean(draft.replyPhone)
             function.inviteUsesOwnFlyer = draft.usesOwnFlyer
             function.inviteShowsAppNote = draft.showsAppNote
+            function.inviteRepliesInApp = draft.repliesInApp
+            if draft.repliesInApp && (function.inviteReplyBox == nil || function.inviteReplyKey == nil) {
+                function.inviteReplyBox = InvitationReplyRules.newBox()
+                function.inviteReplyKey = InvitationReplyRules.newPrivateKey()
+            }
             function.modifiedAt = .now
         }
     }
 
     /// What goes to guests: the card's words plus only the parts the family switched on.
-    func invitationPayload(for functionID: UUID, draft: InvitationDraft, flyer: Data?) -> InvitationPayload? {
+    func invitationPayload(for functionID: UUID, draft: InvitationDraft, flyer: Data?, guest guestID: UUID? = nil) -> InvitationPayload? {
         guard let function = function(functionID) else { return nil }
         let record = FunctionRecord(function)
         let sections = draft.sections
@@ -78,7 +84,7 @@ extension LocalHouseholdRepository {
             .map { InvitationPlanLine(minutes: $0.minutes, title: $0.title) }.prefix(InvitationRules.maxListItems)) : nil
         let phone = draft.replyPhone.trimmingCharacters(in: .whitespacesAndNewlines)
         let keepsFlyer = draft.usesOwnFlyer || draft.style == .photo
-        return InvitationPayload(id: function.id, name: record.name, kind: record.kind,
+        var payload = InvitationPayload(id: function.id, name: record.name, kind: record.kind,
                                  customKind: record.customKind.isEmpty ? nil : record.customKind, day: record.day,
                                  startMinutes: record.startMinutes, venue: record.venue.isEmpty ? nil : record.venue,
                                  hosts: record.hosts.isEmpty ? nil : record.hosts,
@@ -89,6 +95,98 @@ extension LocalHouseholdRepository {
                                  gifts: gifts.flatMap { $0.isEmpty ? nil : $0 }, dayPlan: plan.flatMap { $0.isEmpty ? nil : $0 },
                                  showsAppNote: draft.showsAppNote, ownFlyer: draft.usesOwnFlyer && flyer != nil,
                                  flyer: keepsFlyer ? flyer : nil)
+        if draft.repliesInApp, let box = function.inviteReplyBox, let key = function.inviteReplyKey.flatMap(InvitationReplyRules.publicKey) {
+            payload.replyBox = box; payload.replyKey = key
+        }
+        if let guestID, let guest = functionGuests.first(where: { $0.id == guestID && $0.functionID == functionID }), let code = guest.inviteCode {
+            payload.guestCode = code; payload.guestName = contact(guest.contactID)?.name
+        }
+        return payload
+    }
+
+    // MARK: Who we invited
+
+    /// Adds the people we are sending the invitation to as guests marked Invited, or marks the
+    /// ones already on the list. Replies they send later update these same guests.
+    @discardableResult func markInvited(_ people: [GuestDraft], guests guestIDs: Set<UUID> = [], functionID: UUID) throws -> [UUID] {
+        guard function(functionID) != nil else { throw HouseholdValidation.invalidReference }
+        var ids: [UUID] = []
+        for person in people {
+            let key = MoiRules.personKey(name: person.name, village: FunctionRules.clean(person.village))
+            let existing = functionGuests.first { guest in
+                guard guest.functionID == functionID, let contact = contact(guest.contactID) else { return false }
+                if let picked = person.contactID { return contact.id == picked }
+                return MoiRules.personKey(name: contact.name, village: contact.village) == key
+            }
+            ids.append(try existing?.id ?? saveGuest(person, functionID: functionID))
+        }
+        let all = Set(ids).union(guestIDs)
+        try commit {
+            for guest in functionGuests where guest.functionID == functionID && all.contains(guest.id) {
+                guest.invitedAt = .now; guest.modifiedAt = .now
+            }
+        }
+        return Array(all)
+    }
+
+    /// Gives one guest a private code for their own invitation, so their reply matches them exactly.
+    @discardableResult func prepareGuestInvitation(_ guestID: UUID) throws -> String {
+        guard let guest = functionGuests.first(where: { $0.id == guestID }) else { throw HouseholdValidation.invalidReference }
+        if let code = guest.inviteCode { return code }
+        let code = InvitationReplyRules.newCode()
+        try commit { guest.inviteCode = code; guest.modifiedAt = .now }
+        return code
+    }
+
+    // MARK: Sealed replies
+
+    struct ReplyBox: Equatable, Sendable {
+        let functionID: UUID
+        let box: String
+        let key: Data
+    }
+
+    /// Mailboxes to check: functions we host with in-app replies on, until a month after the day.
+    func replyBoxes(today: String = HouseholdDay(.now).key) -> [ReplyBox] {
+        functions.compactMap { function in
+            guard function.hostedByUs, function.inviteRepliesInApp, let box = function.inviteReplyBox, let key = function.inviteReplyKey,
+                  (FunctionRules.daysBetween(today, function.day) ?? 0) >= -InvitationReplyRules.keepDays else { return nil }
+            return ReplyBox(functionID: function.id, box: box, key: key)
+        }
+    }
+
+    /// Puts a guest's reply on the guest list: the matching guest's status and head count, or a new guest.
+    @discardableResult func applyReply(_ reply: InvitationReply, functionID: UUID) throws -> UUID {
+        try InvitationReplyRules.validate(reply)
+        guard let function = function(functionID), function.hostedByUs else { throw HouseholdValidation.invalidReference }
+        let candidates = functionGuests.filter { $0.functionID == functionID }.compactMap { guest -> InvitationReplyRules.Candidate? in
+            guard let person = contact(guest.contactID) else { return nil }
+            return .init(guestID: guest.id, name: person.name, village: person.village ?? "", phone: person.phone ?? "", code: guest.inviteCode)
+        }
+        let status: GuestStatus = reply.coming ? .confirmed : .declined
+        let id: UUID
+        if let match = InvitationReplyRules.match(reply, among: candidates) {
+            id = match
+        } else {
+            var draft = GuestDraft()
+            draft.name = reply.name; draft.village = reply.village ?? ""; draft.phone = reply.phone ?? ""
+            draft.status = status; draft.headCount = max(1, reply.people)
+            id = try saveGuest(draft, functionID: functionID)
+        }
+        guard let guest = functionGuests.first(where: { $0.id == id }) else { throw HouseholdValidation.invalidReference }
+        // An older reply that arrives late never undoes a newer one.
+        if let replied = guest.repliedAt, replied > reply.sentAt { return id }
+        try commit {
+            guest.statusRawValue = status.rawValue
+            if reply.coming { guest.headCount = min(max(1, reply.people), 999) }
+            guest.repliedAt = reply.sentAt
+            if guest.invitedAt == nil { guest.invitedAt = reply.sentAt }
+            if let phone = FunctionRules.clean(reply.phone ?? ""), let person = contact(guest.contactID), person.phone == nil {
+                person.phone = phone; person.modifiedAt = .now
+            }
+            guest.modifiedAt = .now
+        }
+        return id
     }
 
     // MARK: Received invitations

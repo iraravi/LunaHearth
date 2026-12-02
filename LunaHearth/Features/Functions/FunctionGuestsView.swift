@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The guest list, typed by hand: who is invited, who is coming, how many, and who got a
-/// return gift (thamboolam bag). No messages are sent from here.
+/// The guest list: who is invited, who is coming, how many, and who got a return gift
+/// (thamboolam bag). People the invitation is sent to are added here, and sealed replies from
+/// guests' Nam Illam update their status on their own (ADR-054).
 struct FunctionGuestsView: View {
     let functionID: UUID
     @Environment(LocalHouseholdRepository.self) private var repository
@@ -10,6 +11,8 @@ struct FunctionGuestsView: View {
     @State private var adding = false
     @State private var editing: FunctionGuest?
     @State private var error: String?
+    @State private var personal: InvitationShare?
+    @State private var personalGuest: UUID?
 
     var body: some View {
         let guests = repository.guestRecords(for: functionID)
@@ -46,6 +49,17 @@ struct FunctionGuestsView: View {
         .searchable(text: $search, prompt: "Name, village or phone")
         .sheet(isPresented: $adding) { GuestEditor(functionID: functionID) }
         .sheet(item: $editing) { GuestEditor(functionID: functionID, guest: $0) }
+        .sheet(item: $personal) { share in
+            ActivityView(items: share.items) { completed in
+                try? FileManager.default.removeItem(at: share.folder)
+                if completed, let id = personalGuest { run { _ = try repository.markInvited([], guests: [id], functionID: functionID) } }
+                personal = nil
+            }.presentationDetents([.medium, .large])
+        }
+        .task(id: repository.writeRevision) {
+            guard !ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
+            await InvitationReplyInbox.collect(repository)
+        }
         .saveError($error)
     }
 
@@ -78,12 +92,18 @@ struct FunctionGuestsView: View {
                     Text(person?.name ?? "").font(.headline)
                     let detail = [person?.detail ?? "", "\(guest.headCount) \(guest.headCount == 1 ? "person" : "people")"].filter { !$0.isEmpty }
                     Text(detail.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                    if let note = inviteNote(guest.id) {
+                        Label(note.text, systemImage: note.symbol).font(.caption.weight(.medium)).foregroundStyle(AppTheme.accent)
+                            .accessibilityIdentifier("guest.invite.\(person?.name ?? "")")
+                    }
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("guest.\(person?.name ?? "")")
             Menu {
                 ForEach(GuestStatus.allCases) { status in
                     Button(status.label) { run { try repository.setGuestStatus(guest.id, status) } }
                 }
+                Divider()
+                Button("Send their own invitation", systemImage: "envelope.open") { sendOwn(guest.id) }
             } label: {
                 Text(guest.status.label).font(.caption.weight(.semibold)).padding(.horizontal, 10).frame(minHeight: 32)
                     .background(AppTheme.secondarySurface, in: Capsule())
@@ -98,6 +118,31 @@ struct FunctionGuestsView: View {
 
     private func run(_ change: () throws -> Void) {
         do { try change() } catch { self.error = userFacingError(error) }
+    }
+
+    private func inviteNote(_ id: UUID) -> (text: String, symbol: String)? {
+        guard let guest = repository.functionGuests.first(where: { $0.id == id }) else { return nil }
+        if let replied = guest.repliedAt { return ("Replied in Nam Illam, \(replied.formatted(date: .abbreviated, time: .omitted))", "checkmark.seal") }
+        if let sent = guest.invitedAt { return ("Invitation sent \(sent.formatted(date: .abbreviated, time: .omitted))", "paperplane") }
+        return nil
+    }
+
+    /// An invitation for this guest only. Its private code makes their reply match them exactly.
+    private func sendOwn(_ guestID: UUID) {
+        Task {
+            do {
+                try repository.prepareGuestInvitation(guestID)
+                let draft = repository.invitationDraft(for: functionID)
+                try repository.saveInvitation(draft, functionID: functionID)
+                var flyer: Data?
+                if let home = repository.household?.id { flyer = try? await FunctionInvitationFiles().flyer(home: home, function: functionID) }
+                guard let payload = repository.invitationPayload(for: functionID, draft: draft, flyer: flyer, guest: guestID) else {
+                    throw HouseholdValidation.invalidReference
+                }
+                personalGuest = guestID
+                personal = try InvitationShare.make(payload, pictureOnly: false)
+            } catch { self.error = userFacingError(error) }
+        }
     }
 }
 

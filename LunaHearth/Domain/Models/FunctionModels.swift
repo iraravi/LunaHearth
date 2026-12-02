@@ -42,6 +42,12 @@ import SwiftData
     var inviteShowsAppNote: Bool = true
     /// For a function we were invited to: the host's invitation, so a resent card updates it.
     var receivedInvitationID: UUID?
+    /// Guests' Nam Illam can send a sealed reply that updates the guest list (ADR-054).
+    var inviteRepliesInApp: Bool = true
+    /// Random mailbox name for sealed replies; never the function's ID.
+    var inviteReplyBox: String?
+    /// Curve25519 private key that opens sealed replies. Stays in this household's private data.
+    var inviteReplyKey: Data?
     var createdAt: Date
     var modifiedAt: Date
     init(id: UUID = UUID(), householdID: UUID, name: String, kindRawValue: String, day: String,
@@ -88,6 +94,12 @@ import SwiftData
     var headCount: Int
     var returnGiftGiven: Bool
     var notes: String?
+    /// When the invitation was sent to this guest.
+    var invitedAt: Date?
+    /// Private code in this guest's own invitation, so their reply matches them exactly.
+    var inviteCode: String?
+    /// When this guest's sealed reply last updated their status.
+    var repliedAt: Date?
     var createdAt: Date
     var modifiedAt: Date
     init(id: UUID = UUID(), householdID: UUID, functionID: UUID, contactID: UUID, headCount: Int = 1, createdAt: Date = .now) {

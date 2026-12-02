@@ -17,6 +17,11 @@ struct InvitationDesignerView: View {
     @State private var error: String?
     @State private var sending: InvitationShare?
     @State private var width: CGFloat = 0
+    @State private var recipients: [GuestDraft] = []
+    @State private var pickedGuests: Set<UUID> = []
+    @State private var pickingContacts = false
+    @State private var pickingGuests = false
+    @State private var lastSent: String?
     private let files = FunctionInvitationFiles()
 
     private var wide: Bool { FunctionLayout.isWide(width: width, accessibilityText: typeSize.isAccessibilitySize) }
@@ -42,8 +47,10 @@ struct InvitationDesignerView: View {
             }
             .task { await load() }
             .onChange(of: photoItem) { _, item in if let item { choose(item) } }
+            .background(ContactsPickerPresenter(isPresented: $pickingContacts) { add($0) })
+            .sheet(isPresented: $pickingGuests) { GuestPickerSheet(functionID: functionID, selection: $pickedGuests) }
             .sheet(item: $sending) { share in
-                ActivityView(items: share.items) { cleanUp(share) }.presentationDetents([.medium, .large])
+                ActivityView(items: share.items) { completed in finish(share, completed: completed) }.presentationDetents([.medium, .large])
             }
             .alert("Couldn’t make the invitation", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -72,12 +79,20 @@ struct InvitationDesignerView: View {
             }
             if !draft.usesOwnFlyer { designSection }
             sectionsSection
+            recipientsSection
+            Section {
+                Toggle("Guests reply in Nam Illam", isOn: $draft.repliesInApp).accessibilityIdentifier("invite.repliesInApp")
+            } footer: {
+                Text(draft.repliesInApp
+                     ? "A guest with Nam Illam taps Coming or Can't come, and your guest list updates on its own. The reply is sealed on their iPhone and passes through iCloud as a locked box only this household can open. It's deleted once collected."
+                     : "Guests reply on WhatsApp or by message, and you mark them in Guests.")
+            }
             Section {
                 TextField("Reply number, for example +91 98400 12345", text: $draft.replyPhone)
                     .keyboardType(.phonePad).textContentType(.telephoneNumber).accessibilityIdentifier("invite.phone")
                 Toggle("Add a line about Nam Illam", isOn: $draft.showsAppNote).accessibilityIdentifier("invite.appNote")
-            } header: { Text("Replies") } footer: {
-                Text("Guests reply to this number on WhatsApp or by message. Leave it empty to keep your number off the card.")
+            } header: { Text("WhatsApp replies") } footer: {
+                Text("For guests without Nam Illam. They reply to this number on WhatsApp or by message. Leave it empty to keep your number off the card.")
             }
             Section {
                 Button { send(pictureOnly: false) } label: {
@@ -88,7 +103,7 @@ struct InvitationDesignerView: View {
                     Label("Send the card picture only", systemImage: "photo").frame(maxWidth: .infinity, minHeight: 44)
                 }.listRowBackground(Color.clear).disabled(working).accessibilityIdentifier("invite.sendPicture")
             } footer: {
-                Text("Choose WhatsApp, Mail or Messages. The message carries the card, a calendar entry and a Nam Illam file that saves the date in one tap. Nothing is uploaded or posted anywhere.")
+                Text("Choose WhatsApp, Mail or Messages. The message carries the card, a calendar entry and a Nam Illam file that saves the date in one tap. The invitation itself is never uploaded or posted anywhere.")
                     .accessibilityIdentifier("invite.privacy")
             }
         }
@@ -144,6 +159,40 @@ struct InvitationDesignerView: View {
         } header: { Text("Show on the invitation") } footer: {
             Text("Everything here is off unless you turn it on. Moi, spending and phone numbers are never included.")
         }
+    }
+
+    private var recipientsSection: some View {
+        let guestNames = repository.functionGuests.filter { pickedGuests.contains($0.id) }.compactMap { repository.contact($0.contactID)?.name }
+        let count = recipients.count + pickedGuests.count
+        return Section {
+            ForEach(Array(recipients.enumerated()), id: \.offset) { index, person in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(person.name)
+                        if !person.phone.isEmpty { Text(person.phone).font(.caption).foregroundStyle(.secondary) }
+                    }
+                    Spacer()
+                    Button("Remove", systemImage: "minus.circle") { recipients.remove(at: index) }.labelStyle(.iconOnly)
+                        .foregroundStyle(.secondary)
+                }.accessibilityIdentifier("invite.recipient.\(person.name)")
+            }
+            if !guestNames.isEmpty {
+                Label(guestNames.sorted().joined(separator: ", "), systemImage: "person.3").font(.subheadline)
+                    .accessibilityIdentifier("invite.recipient.guests")
+            }
+            Button { pickingContacts = true } label: { Label("Choose from Contacts", systemImage: "person.crop.circle.badge.plus") }
+                .frame(minHeight: 44).accessibilityIdentifier("invite.fromContacts")
+            Button { pickingGuests = true } label: { Label("Choose from guest list", systemImage: "person.3") }
+                .frame(minHeight: 44).accessibilityIdentifier("invite.fromGuests")
+            if let lastSent { Label(lastSent, systemImage: "checkmark.circle.fill").font(.footnote).foregroundStyle(AppTheme.accent).accessibilityIdentifier("invite.lastSent") }
+        } header: { Text(count == 0 ? "Sending to" : "Sending to \(count)") } footer: {
+            Text("When you send, they're added to Guests as Invited, so you never type them twice. Skip this when sending to a WhatsApp group. Only the contacts you tap are read.")
+        }
+    }
+
+    private func add(_ people: [GuestDraft]) {
+        let known = Set(recipients.map { MoiRules.fold($0.name) + "|" + FunctionRules.digits($0.phone) })
+        recipients += people.filter { !known.contains(MoiRules.fold($0.name) + "|" + FunctionRules.digits($0.phone)) }
     }
 
     private func toggle(_ section: InviteSection, count: Int, empty: String) -> some View {
@@ -210,9 +259,15 @@ struct InvitationDesignerView: View {
         } catch { self.error = userFacingError(error) }
     }
 
-    private func cleanUp(_ share: InvitationShare) {
+    private func finish(_ share: InvitationShare, completed: Bool) {
         try? FileManager.default.removeItem(at: share.folder)
         sending = nil
+        guard completed, !recipients.isEmpty || !pickedGuests.isEmpty else { return }
+        do {
+            let marked = try repository.markInvited(recipients, guests: pickedGuests, functionID: functionID)
+            lastSent = "\(marked.count) marked Invited in Guests"
+            recipients = []; pickedGuests = []
+        } catch { self.error = userFacingError(error) }
     }
 }
 
@@ -292,13 +347,13 @@ extension View {
 
 struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
-    let finished: () -> Void
+    let finished: (Bool) -> Void
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
         controller.excludedActivityTypes = [.assignToContact, .addToReadingList, .postToFacebook, .postToTwitter, .postToWeibo,
                                             .postToVimeo, .postToFlickr, .postToTencentWeibo, .openInIBooks]
-        controller.completionWithItemsHandler = { _, _, _, _ in finished() }
+        controller.completionWithItemsHandler = { _, completed, _, _ in finished(completed) }
         return controller
     }
 
@@ -413,10 +468,15 @@ struct ReceivedInvitationView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @AppStorage("functions.replyName") private var replyName = ""
+    @AppStorage("functions.replyVillage") private var replyVillage = ""
+    @AppStorage("functions.replyPhone") private var replyPhone = ""
     @State private var coming = true
     @State private var people = 2
     @State private var error: String?
     @State private var justSaved = false
+    @State private var sendingReply = false
+    @State private var sentAnswer: Bool?
+    var relay: any InvitationRelay = InvitationRelays.current
 
     var body: some View {
         NavigationStack {
@@ -427,13 +487,17 @@ struct ReceivedInvitationView: View {
                         InvitationDetailsCardView(payload: payload).scaledToFitWidth(InvitationCardView.size.width)
                     }
                     saveCard
-                    if let phone = payload.replyPhone { replyCard(phone) }
+                    if payload.repliesInApp || payload.replyPhone != nil { replyCard }
                 }
                 .padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity)
             }
             .background(AppTheme.canvas)
             .navigationTitle("Invitation").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+            .onAppear {
+                sentAnswer = SentInvitationReplies.answer(for: payload.id)
+                if replyName.isEmpty, let name = payload.guestName { replyName = name }
+            }
             .alert("Couldn’t save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(error ?? "") }
@@ -466,7 +530,7 @@ struct ReceivedInvitationView: View {
         }.functionCard(padding: 18)
     }
 
-    private func replyCard(_ phone: String) -> some View {
+    private var replyCard: some View {
         let text = InvitationRules.replyText(name: replyName, coming: coming, people: people, function: payload.name)
         return VStack(alignment: .leading, spacing: 12) {
             Text("Reply to the hosts").font(.headline).accessibilityAddTraits(.isHeader)
@@ -475,25 +539,74 @@ struct ReceivedInvitationView: View {
                 Text("Can't come").tag(false)
             }.pickerStyle(.segmented).accessibilityIdentifier("received.coming")
             if coming {
-                Stepper("\(people) \(people == 1 ? "person" : "people")", value: $people, in: 1...30)
+                Stepper("\(people) \(people == 1 ? "person" : "people")", value: $people, in: 1...InvitationReplyRules.maxPeople)
                     .accessibilityIdentifier("received.people")
             }
             TextField("Your name", text: $replyName).textContentType(.name).accessibilityIdentifier("received.name")
-            Text(text).font(.footnote).foregroundStyle(.secondary)
-            HStack(spacing: 10) {
-                Button {
-                    guard let url = InvitationRules.whatsAppURL(phone: phone, text: text) else { return }
-                    openURL(url) { accepted in
-                        if !accepted, let sms = InvitationRules.messageURL(phone: phone, text: text) { openURL(sms) }
-                    }
-                } label: { Label("WhatsApp", systemImage: "bubble.left.and.bubble.right").frame(maxWidth: .infinity, minHeight: 44) }
-                    .hearthGlassButton(prominent: true).accessibilityIdentifier("received.whatsapp")
-                Button {
-                    if let url = InvitationRules.messageURL(phone: phone, text: text) { openURL(url) }
-                } label: { Label("Message", systemImage: "message").frame(maxWidth: .infinity, minHeight: 44) }
-                    .hearthGlassButton().accessibilityIdentifier("received.message")
+            if payload.repliesInApp && payload.guestCode == nil {
+                TextField("Village or town (optional)", text: $replyVillage).accessibilityIdentifier("received.village")
+                TextField("Your phone (optional)", text: $replyPhone).keyboardType(.phonePad).textContentType(.telephoneNumber)
+                    .accessibilityIdentifier("received.phone")
+            }
+            if payload.repliesInApp {
+                Button(action: sendReply) {
+                    Label(sendingReply ? "Sending…" : (coming ? "Send: we're coming" : "Send: can't come"), systemImage: "paperplane.fill")
+                        .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                }.hearthGlassButton(prominent: true).disabled(sendingReply).accessibilityIdentifier("received.sendReply")
+                if let sentAnswer {
+                    Label(sentAnswer ? "Sent: you're coming. Send again to change it." : "Sent: you can't come. Send again to change it.",
+                          systemImage: "checkmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(AppTheme.accent)
+                        .accessibilityIdentifier("received.replySent")
+                }
+                Text("Your reply is locked on this iPhone so only the hosts can read it, and their guest list updates on its own.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if let phone = payload.replyPhone {
+                if payload.repliesInApp { Text("Or reply in a chat").font(.subheadline.weight(.semibold)).padding(.top, 4) }
+                else { Text(text).font(.footnote).foregroundStyle(.secondary) }
+                HStack(spacing: 10) {
+                    Button {
+                        guard let url = InvitationRules.whatsAppURL(phone: phone, text: text) else { return }
+                        openURL(url) { accepted in
+                            if !accepted, let sms = InvitationRules.messageURL(phone: phone, text: text) { openURL(sms) }
+                        }
+                    } label: { Label("WhatsApp", systemImage: "bubble.left.and.bubble.right").frame(maxWidth: .infinity, minHeight: 44) }
+                        .hearthGlassButton(prominent: !payload.repliesInApp).accessibilityIdentifier("received.whatsapp")
+                    Button {
+                        if let url = InvitationRules.messageURL(phone: phone, text: text) { openURL(url) }
+                    } label: { Label("Message", systemImage: "message").frame(maxWidth: .infinity, minHeight: 44) }
+                        .hearthGlassButton().accessibilityIdentifier("received.message")
+                }
             }
         }.functionCard(padding: 18)
+    }
+
+    private func sendReply() {
+        guard let box = payload.replyBox, let key = payload.replyKey else { return }
+        let phone = replyPhone.trimmingCharacters(in: .whitespaces)
+        let village = replyVillage.trimmingCharacters(in: .whitespaces)
+        let reply = InvitationReply(name: replyName.trimmingCharacters(in: .whitespacesAndNewlines),
+                                    village: village.isEmpty || payload.guestCode != nil ? nil : village,
+                                    phone: phone.isEmpty || payload.guestCode != nil ? nil : phone,
+                                    coming: coming, people: coming ? people : 1, code: payload.guestCode, sentAt: .now)
+        let sealed: Data
+        do {
+            if let phone = reply.phone, InvitationRules.phoneDigits(phone) == nil { throw InvitationError.invalidPhone }
+            sealed = try InvitationReplyRules.seal(reply, box: box, hostKey: key)
+        } catch { self.error = userFacingError(error); return }
+        sendingReply = true
+        let name = SentInvitationReplies.recordName(for: payload.id)
+        let id = payload.id, answer = coming, relay = relay
+        Task {
+            defer { sendingReply = false }
+            do {
+                try await relay.send(sealed, box: box, recordName: name)
+                SentInvitationReplies.remember(answer, for: id)
+                sentAnswer = answer
+            } catch {
+                self.error = InvitationReplyError.notSent.errorDescription
+            }
+        }
     }
 
     private func save() {

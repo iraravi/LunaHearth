@@ -56,7 +56,9 @@ import Foundation
                                  hosts: "Kumar & Devi", headline: nil, message: nil, style: .thoranam, palette: .turmericGreen,
                                  language: .both, replyPhone: "+91 98400 12345", guests: nil, menu: ["Sakkarai pongal", "Vadai", "Kesari"],
                                  gifts: nil, dayPlan: [InvitationPlanLine(minutes: 390, title: "Pooja"), InvitationPlanLine(minutes: 480, title: "Breakfast")],
-                                 showsAppNote: true, ownFlyer: false, flyer: nil)
+                                 showsAppNote: true, ownFlyer: false, flyer: nil,
+                                 replyBox: "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+                                 replyKey: InvitationReplyRules.publicKey(for: Data(repeating: 7, count: 32)))
     }
 }
 #endif
