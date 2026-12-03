@@ -6,7 +6,7 @@ enum AppTheme {
     static let ink = Color("HearthInk")
     static let muted = Color("HearthMuted")
     static let accent = Color("HearthAccent")
-    /// The one standout tile on a page: near-black in Light, amber in Desert and Night. Text on it uses `onHighlight`.
+    /// The one standout tile on a page: near-black in Light, amber in the dark looks. Text on it uses `onHighlight`.
     static let highlight = Color("HearthHighlight")
     /// Solid text colour on `highlight` and prominent buttons, since page canvases are see-through.
     static let onHighlight = Color("HearthOnHighlight")
@@ -254,16 +254,16 @@ struct HearthEditorialHeader: View {
     }
 }
 
-/// The app's look, chosen in More → Preferences: a sand-dune desert, a starry night, or white with a moon.
+/// The app's look, chosen in More → Preferences: a sand-dune desert, a starry night, a deep dark midnight, or white with a moon.
 enum AppLook: String, CaseIterable, Identifiable {
-    case desert, night, light
+    case desert, night, midnight, light
     static let storageKey = "appearance.look"
     var id: String { rawValue }
     var label: String {
-        switch self { case .desert: "Desert"; case .night: "Night"; case .light: "Light" }
+        switch self { case .desert: "Desert"; case .night: "Night"; case .midnight: "Midnight"; case .light: "Light" }
     }
     var scheme: ColorScheme {
-        switch self { case .desert, .night: .dark; case .light: .light }
+        switch self { case .desert, .night, .midnight: .dark; case .light: .light }
     }
 }
 

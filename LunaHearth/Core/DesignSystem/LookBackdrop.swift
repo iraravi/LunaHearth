@@ -71,6 +71,42 @@ struct NightBackdrop: View {
     }
 }
 
+/// Deep, quiet midnight: near-black with a faint blue lift at the bottom and a thin crescent moon high on the right.
+/// No stars or picture, so it is the calmest and darkest look.
+struct MidnightBackdrop: View {
+    var body: some View {
+        Canvas(rendersAsynchronously: true) { context, size in
+            let full = CGRect(origin: .zero, size: size)
+            context.fill(Path(full), with: .linearGradient(
+                Gradient(stops: [.init(color: Self.rgb(0x010103), location: 0), .init(color: Self.rgb(0x03040A), location: 0.6),
+                                 .init(color: Self.rgb(0x080B18), location: 1)]),
+                startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            let radius = min(size.width, size.height) * 0.032
+            let center = CGPoint(x: size.width * 0.8, y: max(radius * 3, size.height * 0.06))
+            // A very soft moonlight haze around the crescent.
+            context.fill(Path(full), with: .radialGradient(
+                Gradient(colors: [Self.rgb(0x9AA6D6).opacity(0.10), Self.rgb(0x9AA6D6).opacity(0)]),
+                center: center, startRadius: radius, endRadius: radius * 9))
+            // The crescent: a pale disc with an offset disc cut out of it.
+            context.drawLayer { layer in
+                layer.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
+                           with: .color(Self.rgb(0xF6F2E8)))
+                layer.blendMode = .destinationOut
+                let shift = CGPoint(x: center.x - radius * 0.34, y: center.y - radius * 0.2)
+                layer.fill(Path(ellipseIn: CGRect(x: shift.x - radius * 0.95, y: shift.y - radius * 0.95, width: radius * 1.9, height: radius * 1.9)),
+                           with: .color(.black))
+            }
+        }
+        .background(Self.rgb(0x020205))
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private static func rgb(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}
+
 /// White and calm, with a pale moon high on the right.
 struct MoonBackdrop: View {
     var body: some View {
@@ -155,13 +191,14 @@ private struct StarGenerator {
     }
 }
 
-/// The chosen look's background: dunes, night sky or moon.
+/// The chosen look's background: dunes, night sky, midnight or moon.
 struct LookBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(AppLook.storageKey) private var look = AppLook.desert
     var body: some View {
         if colorScheme == .light { MoonBackdrop() }
         else if look == .night { NightBackdrop() }
+        else if look == .midnight { MidnightBackdrop() }
         else { DesertBackdrop() }
     }
 }

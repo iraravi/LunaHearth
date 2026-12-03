@@ -200,7 +200,7 @@ struct HouseholdSupportArticleView: View {
                         Link("Apple standard app licence (opens website)", destination: url).frame(minHeight: 44)
                     }
                 }
-                Text("Offline guide · Updated December 2, 2026").font(.footnote).foregroundStyle(.secondary)
+                Text("Offline guide · Updated December 3, 2026").font(.footnote).foregroundStyle(.secondary)
             }.padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity)
         }.hearthCanvas(AppTheme.canvas).tint(AppTheme.sage)
             .navigationTitle(article.category.title).navigationBarTitleDisplayMode(.inline)

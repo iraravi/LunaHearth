@@ -25,9 +25,10 @@ struct LunaHearthApp: App {
                 UserDefaults.standard.set(false, forKey: "welcome.walkthrough.v1.reviewed")
             }
             if isUITest {
-                // Tests start in Light, or in Desert/Night with --dark/--night; the Look picker still works after launch.
+                // Tests start in Light, or in Desert/Night/Midnight with --dark/--night/--midnight; the Look picker still works after launch.
                 let args = ProcessInfo.processInfo.arguments
-                let look: AppLook = args.contains("--night") ? .night : args.contains("--dark") ? .desert : .light
+                let look: AppLook = args.contains("--midnight") ? .midnight : args.contains("--night") ? .night
+                    : args.contains("--dark") ? .desert : .light
                 UserDefaults.standard.set(look.rawValue, forKey: AppLook.storageKey)
             }
             #else

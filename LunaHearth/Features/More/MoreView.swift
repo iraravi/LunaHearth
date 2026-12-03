@@ -152,7 +152,7 @@ private struct MorePreferencesView: View {
                 Picker("Look", selection: $look) {
                     ForEach(AppLook.allCases) { Text($0.label).tag($0) }
                 }.pickerStyle(.segmented).accessibilityIdentifier("more.look")
-                Text("Desert shows sand dunes, Night a starry sky, and Light is white with a moon.")
+                Text("Desert shows sand dunes, Night a starry sky, Midnight a deep plain dark, and Light is white with a moon.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             SettingsDetailCard(title: "Getting started", symbol: "sparkles", accent: AppTheme.clay) {
