@@ -44,7 +44,7 @@ struct HowItWorksView: View {
                     }.onChange(of: page) { _, _ in proxy.scrollTo("tour.top", anchor: .top) }
                 }
             }
-            .background(WelcomeStyle.canvas)
+            .hearthCanvas(WelcomeStyle.canvas)
             .foregroundStyle(WelcomeStyle.ink)
             .navigationTitle("Nam Illam")
             .navigationBarTitleDisplayMode(.inline)
@@ -143,7 +143,7 @@ struct HowItWorksView: View {
                 Image(systemName: "arrow.right").accessibilityHidden(true)
             }.font(.subheadline.weight(.medium)).padding(.horizontal, 18).padding(.vertical, 12)
                 .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
-                .foregroundStyle(WelcomeStyle.canvas)
+                .foregroundStyle(AppTheme.onHighlight)
                 .background(WelcomeStyle.ink, in: Capsule())
         }.buttonStyle(.plain).accessibilityIdentifier("tour.next")
     }

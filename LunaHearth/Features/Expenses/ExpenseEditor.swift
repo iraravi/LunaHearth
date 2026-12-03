@@ -62,7 +62,7 @@ struct ExpenseEditor: View {
                     } footer: { Text("Editing or deleting an expense does not change shopping or inventory.") }
                 }
             }.disabled(deleting)
-                .scrollContentBackground(.hidden).background(ExpenseTheme.canvas).tint(ExpenseTheme.accent)
+                .scrollContentBackground(.hidden).hearthCanvas(ExpenseTheme.canvas).tint(ExpenseTheme.accent)
                 .navigationTitle(item == nil ? "Add expense" : "Edit expense").navigationBarTitleDisplayMode(.inline)
                 .navigationBarBackButtonHidden(deleting)
                 .interactiveDismissDisabled(deleting)

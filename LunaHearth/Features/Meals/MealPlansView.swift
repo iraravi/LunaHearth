@@ -41,7 +41,7 @@ struct MealPlansView: View {
                     }.buttonStyle(.plain).entryActions(.editing(meal))
                 }
             }.padding(20).frame(maxWidth: 800).frame(maxWidth: .infinity)
-        }.background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+        }.hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
             .navigationTitle("Meal plans").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Add meal", systemImage: "plus") { adding = true } }
             .sheet(isPresented: $adding) { QuickAddView(kind: .meal, date: day, fixedKind: true) }

@@ -32,8 +32,8 @@ struct TodayLivingHome: View {
                     }
                     Spacer()
                     Image(systemName: "arrow.right")
-                }.padding(18).foregroundStyle(TodayTheme.canvas)
-                    .background(TodayTheme.ink, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.5)
+                }.padding(18).foregroundStyle(AppTheme.onHighlight)
+                    .background(AppTheme.highlight, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.5)
             }.buttonStyle(.plain).accessibilityIdentifier("today.enterHome")
 
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))) {

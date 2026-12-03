@@ -98,7 +98,7 @@ import Testing
         try repo.saveGuest(GuestDraft(name: "Murugan", village: "Melur", status: .confirmed, headCount: 4), functionID: id)
         try repo.saveGuest(GuestDraft(name: "Anitha", village: "Chennai", status: .declined, headCount: 2), functionID: id)
         try repo.saveWish(title: "Silver kuthuvilakku", functionID: id)
-        try repo.saveMoiEntry(MoiEntryDraft(name: "Selvi", amount: "501", currency: "INR"), functionID: id)
+        try repo.saveMoiEntry(MoiEntryDraft(name: "Selvi", amount: "7319025", currency: "INR"), functionID: id)
 
         var draft = repo.invitationDraft(for: id)
         let closed = try #require(repo.invitationPayload(for: id, draft: draft, flyer: nil))
@@ -116,7 +116,7 @@ import Testing
         // The random id can contain any digits, so it is left out of the check.
         let json = try #require(String(data: try JSONEncoder().encode(open), encoding: .utf8))
             .replacingOccurrences(of: open.id.uuidString, with: "")
-        #expect(!json.contains("501") && !json.contains("Selvi"), "Gifts never travel with an invitation")
+        #expect(!json.contains("7319025") && !json.contains("Selvi"), "Gifts never travel with an invitation")
     }
 
     @Test func aReceivedInvitationIsSavedOnceAndUpdated() throws {

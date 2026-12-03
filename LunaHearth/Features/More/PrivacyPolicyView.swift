@@ -39,7 +39,7 @@ struct PrivacyPolicyView: View {
             }.padding(24).frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
         .navigationTitle("Privacy policy").navigationBarTitleDisplayMode(.inline)
-        .background(AppTheme.canvas)
+        .hearthCanvas(AppTheme.canvas)
         .accessibilityIdentifier("privacyPolicy.screen")
     }
     private func policySection(_ title: String, _ body: String) -> some View {

@@ -29,7 +29,7 @@ struct FunctionPlannerView: View {
                 .onChange(of: step) { _, _ in scroll(proxy) }
                 .onChange(of: result) { _, _ in Task { @MainActor in await Task.yield(); scroll(proxy) } }
             }
-            .background(AppTheme.canvas).tint(AppTheme.accent)
+            .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle("Plan with AI").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -36,7 +36,7 @@ struct ShoppingDuplicateReview: View {
                         }
                     }
                 }
-            }.scrollContentBackground(.hidden).background(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
+            }.scrollContentBackground(.hidden).hearthCanvas(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
                 .navigationTitle("Similar shopping items").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
                 .sheet(item: $editing) { QuickAddView(draft: .editing($0)) }

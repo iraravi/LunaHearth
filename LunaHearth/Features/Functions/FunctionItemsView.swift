@@ -28,7 +28,7 @@ struct FunctionItemsView: View {
             default: menu
             }
         }
-        .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas).tint(AppTheme.accent)
+        .scrollContentBackground(.hidden).hearthGlowOff().hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

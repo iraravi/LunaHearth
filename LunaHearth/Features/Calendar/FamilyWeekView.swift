@@ -45,7 +45,7 @@ struct FamilyWeekView: View {
                     Text("Household plans only. Undated tasks and shopping stay in their lists. Personal Apple calendars remain in Calendar’s connected calendars section.")
                         .font(.caption).foregroundStyle(.secondary)
                 }.padding(20).frame(maxWidth: 1600).frame(maxWidth: .infinity)
-            }.background(AppTheme.canvas)
+            }.hearthCanvas(AppTheme.canvas)
         }.navigationTitle("Family week").navigationBarTitleDisplayMode(.inline).tint(AppTheme.slate)
             .sheet(isPresented: $planning) { WeeklyMealDraftView(start: start, familyPlanning: true) }
             .sheet(isPresented: Binding(get: { shopping != nil }, set: { if !$0 { shopping = nil } })) {

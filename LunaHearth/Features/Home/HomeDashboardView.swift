@@ -15,7 +15,7 @@ struct HomeView: View {
                 } else {
                     compactDashboard
                 }
-            }.background(AppTheme.canvas).buttonStyle(.plain).foregroundStyle(.primary)
+            }.hearthCanvas(AppTheme.canvas).buttonStyle(.plain).foregroundStyle(.primary)
                 .householdHelp(.home)
                 .navigationTitle("Home").navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(isPresented: $showingSetup) {

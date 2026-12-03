@@ -72,7 +72,7 @@ struct TodayPriorities: View {
                                     Text(data.count(priority), format: .number).monospacedDigit()
                                 }.font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 44)
                                     .background(selection == priority ? TodayTheme.accent : TodayTheme.surface, in: Capsule())
-                                    .foregroundStyle(selection == priority ? TodayTheme.canvas : TodayTheme.ink)
+                                    .foregroundStyle(selection == priority ? AppTheme.onHighlight : TodayTheme.ink)
                             }.buttonStyle(.plain).accessibilityIdentifier("today.priority.\(priority.key)")
                                 .accessibilityAddTraits(selection == priority ? .isSelected : [])
                         }
@@ -86,7 +86,7 @@ struct TodayPriorities: View {
                 TimelineView(.periodic(from: .now, by: 60)) { timeline in
                     ScrollView {
                         TodayCard { TodayPriorityItems(priority: priority, now: timeline.date, limit: nil) }.padding(20)
-                    }.background(TodayTheme.canvas)
+                    }.hearthCanvas(TodayTheme.canvas)
                 }.navigationTitle(priority == .dates ? "Pantry dates" : priority.rawValue)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { expanded = nil } } }

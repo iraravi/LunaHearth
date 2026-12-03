@@ -27,7 +27,7 @@ struct ListsView: View {
                     Label("Made for your household. Available offline.", systemImage: "house")
                         .font(.footnote).foregroundStyle(.secondary)
                 }.padding(20).frame(maxWidth: 800).frame(maxWidth: .infinity)
-            }.background(AppTheme.canvas)
+            }.hearthCanvas(AppTheme.canvas)
             .navigationTitle("Lists").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Quick Add", systemImage: "plus") { adding = true } }
             .sheet(isPresented: $adding) { QuickAddView() }

@@ -33,7 +33,7 @@ struct CalendarAgendaView: View {
                         dayAgenda(wide: false)
                     }
                 }.padding(20).frame(maxWidth: 1200).frame(maxWidth: .infinity)
-            }.background(AppTheme.canvas)
+            }.hearthCanvas(AppTheme.canvas)
         }
         .tint(AppTheme.slate)
         .householdHelp(.calendar)

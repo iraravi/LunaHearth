@@ -39,7 +39,7 @@ struct InventoryDuplicateReview: View {
                         }
                     }
                 }
-            }.scrollContentBackground(.hidden).background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+            }.scrollContentBackground(.hidden).hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
                 .navigationTitle("Similar items").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
                 .sheet(item: $editing) { InventoryEditor(item: $0) }

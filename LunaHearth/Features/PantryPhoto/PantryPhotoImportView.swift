@@ -69,7 +69,7 @@ struct PantryPhotoImportView: View {
                         }
                     }
                 }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
-            }.background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+            }.hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
                 .featureAvailability(.pantryPhoto).navigationTitle("Scan pantry").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
@@ -138,7 +138,7 @@ struct PantryPhotoImportView: View {
     @ViewBuilder private var selectionActions: some View {
         Button("Add all", systemImage: "checkmark.circle.fill") {
             for index in rows.indices { rows[index].included = !alreadyHome(rows[index].name) }
-        }.buttonStyle(.borderedProminent).tint(InventoryTheme.ink).foregroundStyle(InventoryTheme.canvas)
+        }.buttonStyle(.borderedProminent).tint(InventoryTheme.ink).foregroundStyle(AppTheme.onHighlight)
             .controlSize(.large).accessibilityIdentifier("pantryPhoto.selection")
             .accessibilityLabel("Select all new pantry items")
         Button("Clear selection") {

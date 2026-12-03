@@ -116,7 +116,7 @@ struct AppointmentEditorView: View {
                     }
                     if let error { Text(error).font(.subheadline).foregroundStyle(.red).accessibilityIdentifier("appointment.error") }
                 }.padding(20).frame(maxWidth: 650).frame(maxWidth: .infinity)
-            }.background(AppTheme.canvas)
+            }.hearthCanvas(AppTheme.canvas)
                 .navigationTitle(draft.recordID == nil ? "New appointment" : "Edit appointment").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

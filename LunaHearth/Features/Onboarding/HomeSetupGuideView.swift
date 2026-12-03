@@ -84,7 +84,7 @@ struct HomeSetupGuideView: View {
                 Text("Progress is saved on this device for this home. You can return from More → Help & guides.")
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
-        }.background(WelcomeStyle.canvas).foregroundStyle(WelcomeStyle.ink).tint(WelcomeStyle.ink)
+        }.hearthCanvas(WelcomeStyle.canvas).foregroundStyle(WelcomeStyle.ink).tint(WelcomeStyle.ink)
             .navigationTitle("Getting started").navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $openedStep) { step in destination(step) }
             .onAppear {

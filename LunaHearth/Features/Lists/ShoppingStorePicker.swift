@@ -49,7 +49,7 @@ struct ShoppingStorePicker: View {
                         Text("For a specific branch, add its area—for example, Walmart Plano.").font(.caption).foregroundStyle(ShoppingTheme.muted)
                     }.listRowBackground(ShoppingTheme.surface)
                 }
-            }.scrollContentBackground(.hidden).background(ShoppingTheme.canvas)
+            }.scrollContentBackground(.hidden).hearthCanvas(ShoppingTheme.canvas)
                 .searchable(text: $query, prompt: "Store or local shop")
                 .navigationTitle("Choose a store").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
@@ -122,7 +122,7 @@ struct ShoppingStoreEditor: View {
                     Label("Private to your home", systemImage: "lock.shield")
                     Text("Saved on this device. When home sync is enabled, shared through your home’s private iCloud space.").font(.footnote).foregroundStyle(ShoppingTheme.muted)
                 }.padding(20)
-            }.background(ShoppingTheme.canvas)
+            }.hearthCanvas(ShoppingTheme.canvas)
                 .navigationTitle("Add store").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
                 .safeAreaInset(edge: .bottom) {

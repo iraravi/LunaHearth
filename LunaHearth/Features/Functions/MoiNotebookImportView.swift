@@ -24,7 +24,7 @@ struct MoiNotebookImportView: View {
             Form {
                 if reviewing { review } else { entry }
             }
-            .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+            .scrollContentBackground(.hidden).hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle(reviewing ? "Check entries" : "From a notebook").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

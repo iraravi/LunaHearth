@@ -52,7 +52,7 @@ struct ShoppingPurchaseSheet: View {
                     choice("Don’t add to pantry", detail: "Save this purchase and finish shopping. Your pantry stays unchanged.", symbol: "gift", identifier: "shopping.purchaseOnly", inventory: false)
                     Text("Changing shopping status later won’t remove a pack from inventory.").font(.caption).foregroundStyle(InventoryTheme.muted)
                 }.padding(20).frame(maxWidth: 600, alignment: .leading).frame(maxWidth: .infinity)
-            }.background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+            }.hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
                 .navigationTitle("Finish shopping").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
                 .sheet(isPresented: $choosingExisting) { ExistingInventoryPurchasePicker(grocery: item) { completed() } }

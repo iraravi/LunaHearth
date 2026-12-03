@@ -92,7 +92,7 @@ struct GroceryToolsSheet<Filters: View, Organization: View>: View {
                         .accessibilityIdentifier("\(identifier).organizationAbout")
                 }.frame(maxWidth: 600).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 24)
                     .frame(maxWidth: .infinity)
-            }.background(palette.canvas).foregroundStyle(palette.ink)
+            }.hearthCanvas(palette.canvas).foregroundStyle(palette.ink)
                 .navigationTitle(aiAvailability.filterTitle).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {

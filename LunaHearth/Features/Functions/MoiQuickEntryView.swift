@@ -80,7 +80,7 @@ struct MoiQuickEntryView: View {
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .scrollDismissesKeyboard(.interactively)
-            .background(AppTheme.canvas).tint(AppTheme.accent)
+            .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
             .safeAreaInset(edge: .bottom) { saveBar }
             .navigationTitle(entry == nil ? (function?.hostedByUs == false ? "Gifts given" : "Gifts received") : "Edit gift")
             .navigationBarTitleDisplayMode(.inline)

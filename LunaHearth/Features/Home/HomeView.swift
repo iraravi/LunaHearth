@@ -135,7 +135,7 @@ struct HomeSpacesView: View {
                         Label("Rooms first. Floor plans whenever you’re ready.", systemImage: "square.3.layers.3d")
                             .font(.subheadline).foregroundStyle(AppTheme.muted)
                     }.frame(maxWidth: 660, alignment: .leading).padding(28).frame(maxWidth: .infinity)
-                }.background(canvas?.color(for: .home) ?? AppTheme.canvas)
+                }.hearthCanvas(canvas?.color(for: .home) ?? AppTheme.canvas)
 
             }
         }

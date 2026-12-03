@@ -17,7 +17,7 @@ struct TodayView: View {
                     dashboard(at: timeline.date, wide: TodayPlanningLayout.isExpanded(width: geometry.size.width, accessibilityText: typeSize.isAccessibilitySize), height: geometry.size.height)
                 }
             }
-            .background(TodayTheme.canvas).foregroundStyle(TodayTheme.ink).tint(TodayTheme.accent)
+            .hearthCanvas(TodayTheme.canvas).foregroundStyle(TodayTheme.ink).tint(TodayTheme.accent)
             .householdHelp(.today)
             .navigationTitle("Today").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -180,8 +180,8 @@ struct TodayView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(section == item ? TodayTheme.canvas : TodayTheme.ink)
-                .background(section == item ? TodayTheme.ink : TodayTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+                .foregroundStyle(section == item ? AppTheme.onHighlight : TodayTheme.ink)
+                .background(section == item ? AppTheme.highlight : TodayTheme.surface, in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityAddTraits(section == item ? .isSelected : [])
                 .accessibilityIdentifier("today.section.\(item.rawValue)")
             }

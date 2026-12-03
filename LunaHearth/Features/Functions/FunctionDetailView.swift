@@ -27,7 +27,7 @@ struct FunctionDetailView: View {
             content(FunctionRecord(model), model: model)
         } else {
             ContentUnavailableView("This function was removed", systemImage: "gift")
-                .background(AppTheme.canvas)
+                .hearthCanvas(AppTheme.canvas)
                 .onAppear { dismiss() }
         }
     }
@@ -59,7 +59,7 @@ struct FunctionDetailView: View {
             }.padding(20).frame(maxWidth: wide ? 1100 : 900).frame(maxWidth: .infinity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle(function.name).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -131,16 +131,16 @@ struct FunctionDetailView: View {
         if function.hostedByUs && jobs < 5 {
             Button { planning = true } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "sparkles").font(.title2.weight(.semibold)).foregroundStyle(.white)
+                    Image(systemName: "sparkles").font(.title2.weight(.semibold)).foregroundStyle(AppTheme.onHighlight)
                         .frame(width: 48, height: 48).background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Plan with AI").font(.headline).foregroundStyle(.white)
+                        Text("Plan with AI").font(.headline).foregroundStyle(AppTheme.onHighlight)
                         Text("Answer 3 quick questions. Get jobs, a day plan, a menu and shopping.")
-                            .font(.subheadline).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                            .font(.subheadline).foregroundStyle(AppTheme.onHighlight.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "arrow.right").font(.headline).foregroundStyle(.white).accessibilityHidden(true)
+                    Image(systemName: "arrow.right").font(.headline).foregroundStyle(AppTheme.onHighlight).accessibilityHidden(true)
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
                     .background(LinearGradient(colors: [AppTheme.accent, AppTheme.plum], startPoint: .topLeading, endPoint: .bottomTrailing),
                                 in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -445,7 +445,7 @@ struct FunctionEditor: View {
                     } message: { Text("This cannot be undone. Backups you already saved keep their copy.") }
                 }
             }
-            .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+            .scrollContentBackground(.hidden).hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle(function == nil ? "New function" : "Edit function").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

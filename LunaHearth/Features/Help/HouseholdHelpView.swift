@@ -38,7 +38,7 @@ struct HouseholdHelpView: View {
                 Text(topic.note).font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }.padding(20).frame(maxWidth: 680).frame(maxWidth: .infinity)
-        }.background(AppTheme.canvas).tint(AppTheme.sage)
+        }.hearthCanvas(AppTheme.canvas).tint(AppTheme.sage)
             .navigationTitle("Quick guide").navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("help.guide.\(topic.rawValue)")
     }
@@ -170,7 +170,7 @@ struct HouseholdHelpCenter: View {
                     Button("Show all guides") { search = "" }.frame(minHeight: 44)
                 }
             }.padding(20).frame(maxWidth: 940).frame(maxWidth: .infinity)
-        }.background(AppTheme.canvas).tint(AppTheme.sage)
+        }.hearthCanvas(AppTheme.canvas).tint(AppTheme.sage)
             .navigationTitle("Help & guides").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search guides and questions")
             .sheet(isPresented: $walkthrough) {
@@ -202,7 +202,7 @@ struct HouseholdSupportArticleView: View {
                 }
                 Text("Offline guide · Updated September 30, 2026").font(.footnote).foregroundStyle(.secondary)
             }.padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity)
-        }.background(AppTheme.canvas).tint(AppTheme.sage)
+        }.hearthCanvas(AppTheme.canvas).tint(AppTheme.sage)
             .navigationTitle(article.category.title).navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("help.articleDetail.\(article.id)")
     }

@@ -208,7 +208,7 @@ struct InventoryView: View {
                               exit: { presentsVirtualView.wrappedValue = false })
                 .background(PantryHingeObserver(update: receiveHinge))
         }
-        .scrollContentBackground(.hidden).background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+        .scrollContentBackground(.hidden).hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
         .householdHelp(.pantry)
         .navigationTitle("Groceries at home").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Find an ingredient")
@@ -333,7 +333,7 @@ struct InventoryEditor: View {
                         Button("Delete this pack", role: .destructive) { deleting = true }
                     } footer: { Text("Each entry is a pack or batch. Add a separate entry for a different expiry date. Buying again starts a new shopping item.") }
                 }
-            }.scrollContentBackground(.hidden).background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+            }.scrollContentBackground(.hidden).hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
                 .navigationTitle(item == nil ? "Add item" : item?.name ?? "Item").navigationBarTitleDisplayMode(.inline)
                 .scrollDismissesKeyboard(.interactively)
                 .toolbar {

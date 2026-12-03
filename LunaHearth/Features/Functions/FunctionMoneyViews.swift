@@ -54,7 +54,7 @@ struct FunctionSpendingView: View {
                 }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Budget & spending").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -112,7 +112,7 @@ struct FunctionVendorsView: View {
                 }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Vendors").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -166,7 +166,7 @@ struct VendorEditor: View {
                 Section("Notes") { TextField("Notes (optional)", text: $draft.notes, axis: .vertical).lineLimit(2...5) }
                 if vendor != nil { Section { Button("Delete vendor", role: .destructive) { confirmingDelete = true } } }
             }
-            .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas).tint(AppTheme.accent)
+            .scrollContentBackground(.hidden).hearthGlowOff().hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle(vendor == nil ? "Add vendor" : "Edit vendor").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -229,7 +229,7 @@ struct FunctionDayPlanView: View {
                     .accessibilityIdentifier("dayPlan.\(step.title)")
             }
         }
-        .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas).tint(AppTheme.accent)
+        .scrollContentBackground(.hidden).hearthGlowOff().hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Day plan").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -263,7 +263,7 @@ struct PlanItemEditor: View {
                 TextField("What happens, for example muhurtham", text: $draft.title).accessibilityIdentifier("dayPlan.editor.title")
                 TextField("Note (optional)", text: $draft.notes, axis: .vertical).lineLimit(1...3)
             }
-            .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas).tint(AppTheme.accent)
+            .scrollContentBackground(.hidden).hearthGlowOff().hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle(item == nil ? "Add step" : "Edit step").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

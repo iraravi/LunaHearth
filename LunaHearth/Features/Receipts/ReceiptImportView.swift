@@ -152,7 +152,7 @@ struct ReceiptImportView: View {
     private var styledReceiptList: some View {
             receiptList
             .contentMargins(.top, 8, for: .scrollContent).listSectionSpacing(12)
-            .scrollContentBackground(.hidden).background(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
+            .scrollContentBackground(.hidden).hearthCanvas(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
             .householdHelp(.receipts)
         .featureAvailability(.receipts).navigationTitle("Receipt").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -370,7 +370,7 @@ struct ReceiptImportView: View {
                             Label("Save & update pantry", systemImage: "checkmark")
                                 .frame(maxWidth: .infinity, minHeight: 44).padding(12)
                                 .background(InventoryTheme.ink, in: RoundedRectangle(cornerRadius: 18))
-                                .foregroundStyle(InventoryTheme.canvas)
+                                .foregroundStyle(AppTheme.onHighlight)
                         }.buttonStyle(.plain).accessibilityIdentifier("receipt.saveWithInventory")
                     } else {
                     Button {
@@ -385,7 +385,7 @@ struct ReceiptImportView: View {
                     }.buttonStyle(.plain).accessibilityIdentifier("receipt.saveWithoutInventory")
                     }
                 }.padding(24)
-            }.background(InventoryTheme.canvas)
+            }.hearthCanvas(InventoryTheme.canvas)
                 .navigationTitle("Review receipt").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) {
                     Button("Back") { confirmingSave = false }.accessibilityLabel("Keep reviewing receipt")
@@ -646,7 +646,7 @@ private struct ReceiptItemOverview: View {
                 List {
                     ReceiptReviewRow(line: $line, purchaseDay: purchaseDay, currency: currency, proposal: proposal,
                         alreadyImported: alreadyImported, keepBillName: keepBillName)
-                }.scrollContentBackground(.hidden).background(ShoppingTheme.canvas)
+                }.scrollContentBackground(.hidden).hearthCanvas(ShoppingTheme.canvas)
                     .navigationTitle("Receipt item").navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { editing = false }.accessibilityIdentifier("receipt.itemDone")

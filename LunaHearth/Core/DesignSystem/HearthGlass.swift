@@ -29,12 +29,12 @@ private struct HearthGlassButton: ViewModifier {
             content.buttonStyle(HearthOpaqueButtonStyle(prominent: prominent))
         } else if #available(iOS 26, *), glassInLight, !reduceTransparency, contrast != .increased {
             if prominent {
-                content.foregroundStyle(AppTheme.canvas).buttonStyle(.glassProminent)
+                content.foregroundStyle(AppTheme.onHighlight).buttonStyle(.glassProminent)
             } else {
                 content.buttonStyle(.glass)
             }
         } else if prominent {
-            content.foregroundStyle(AppTheme.canvas).buttonStyle(.borderedProminent)
+            content.foregroundStyle(AppTheme.onHighlight).buttonStyle(.borderedProminent)
         } else {
             content.buttonStyle(.bordered)
         }
@@ -50,7 +50,7 @@ private struct HearthOpaqueButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .fontWeight(.semibold)
-            .foregroundStyle(isEnabled ? (prominent ? AppTheme.canvas : AppTheme.ink) : AppTheme.muted)
+            .foregroundStyle(isEnabled ? (prominent ? AppTheme.onHighlight : AppTheme.ink) : AppTheme.muted)
             .padding(.horizontal, 12).padding(.vertical, 6)
             .frame(minHeight: 44)
             .background {

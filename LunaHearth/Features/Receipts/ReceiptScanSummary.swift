@@ -100,7 +100,7 @@ struct ReceiptScanSummary: View {
     }
     @ViewBuilder private var selectionButtons: some View {
         Button("Add all", systemImage: "checkmark.circle.fill") { selectAll(true) }
-            .buttonStyle(.borderedProminent).tint(ShoppingTheme.ink).foregroundStyle(ShoppingTheme.canvas)
+            .buttonStyle(.borderedProminent).tint(ShoppingTheme.ink).foregroundStyle(AppTheme.onHighlight)
             .controlSize(.large).accessibilityIdentifier("receipt.inventoryAll")
             .accessibilityLabel("Add all eligible items to inventory")
             .disabled(!lines.contains(where: eligible))

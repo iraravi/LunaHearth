@@ -62,7 +62,7 @@ struct AppRootView: View {
                 }
             }
         }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .toggleStyle(HouseholdToggleStyle())
         .scrollContentBackground(.hidden)
         .task(id: scenePhase) {

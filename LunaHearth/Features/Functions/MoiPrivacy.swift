@@ -127,7 +127,7 @@ struct FunctionSettingsView: View {
             }
             if let status { Section { Text(status).font(.footnote) } }
         }
-        .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+        .scrollContentBackground(.hidden).hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Gift settings").navigationBarTitleDisplayMode(.inline)
     }
 

@@ -28,7 +28,7 @@ struct ShoppingSuggestionsView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     if explanation == nil { requestStep } else { reviewStep }
                 }.padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity)
-            }.background(ShoppingTheme.canvas)
+            }.hearthCanvas(ShoppingTheme.canvas)
                 .featureAvailability(.shoppingIdeas).navigationTitle(explanation == nil ? "Shopping ideas" : "Review your list").navigationBarTitleDisplayMode(.inline)
                 .scrollDismissesKeyboard(.interactively)
                 .safeAreaInset(edge: .bottom) { if publicStatus.configuration?.allows(.shoppingIdeas) ?? true { bottomAction } }

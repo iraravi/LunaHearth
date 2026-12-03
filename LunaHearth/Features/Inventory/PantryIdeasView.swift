@@ -109,7 +109,7 @@ struct PantryIdeasView: View {
                     } header: { Text("\(group.category.icon) \(group.category.title) · \(group.names.count)") }
                         .listRowBackground(InventoryTheme.surface)
                 }
-            }.scrollContentBackground(.hidden).background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+            }.scrollContentBackground(.hidden).hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
                 .featureAvailability(.pantryTemplates).navigationTitle("Pantry ideas").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -185,7 +185,7 @@ private struct PantryTemplateReviewView: View {
                     }
                     if eligible.isEmpty { Text("Nothing new to add. Go back to choose ingredients.") }
                 }.listRowBackground(InventoryTheme.surface)
-            }.scrollContentBackground(.hidden).background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+            }.scrollContentBackground(.hidden).hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
                 .navigationTitle("Review pantry").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Back") { dismiss() } }

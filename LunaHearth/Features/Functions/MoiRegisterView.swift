@@ -27,7 +27,7 @@ struct MoiRegisterView: View {
             content(FunctionRecord(model))
         } else {
             ContentUnavailableView("This function was removed", systemImage: "gift")
-                .background(AppTheme.canvas)
+                .hearthCanvas(AppTheme.canvas)
                 .onAppear { dismiss() }
         }
     }
@@ -85,7 +85,7 @@ struct MoiRegisterView: View {
             .contentMargins(.horizontal, wide ? max(20, (width - 1000) / 2) : nil, for: .scrollContent)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle(function.hostedByUs ? "Gifts received" : "Gifts given").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Name, village or phone")
         .toolbar {

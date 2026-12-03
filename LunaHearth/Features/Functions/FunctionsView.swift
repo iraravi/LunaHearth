@@ -54,7 +54,7 @@ struct FunctionsView: View {
             }.padding(20).frame(maxWidth: wide ? 1200 : 900).frame(maxWidth: .infinity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Functions").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Function, place or host")
         .toolbar {
@@ -231,7 +231,7 @@ struct MoiYearsView: View {
                 }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Gifts by year").navigationBarTitleDisplayMode(.inline)
     }
     private func total(_ title: String, _ totals: [String: Int]) -> some View {

@@ -52,7 +52,7 @@ private struct ConnectedDemoContent: View {
                     mealPreview
                 }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
-        }.background(AppTheme.canvas).tint(AppTheme.sage).featureCanvas(.expenses)
+        }.hearthCanvas(AppTheme.canvas).tint(AppTheme.sage).featureCanvas(.expenses)
             .sheet(isPresented: $receipt) {
                 if let home = repository.household?.id {
                     ReceiptImportView(householdID: home, sampleImage: DemoReceiptImage.make().pngData()).environment(repository)

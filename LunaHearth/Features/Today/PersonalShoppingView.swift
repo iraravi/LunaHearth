@@ -144,7 +144,7 @@ struct PersonalShoppingView: View {
             }
         }
         .navigationTitle("For you").navigationBarTitleDisplayMode(.inline)
-        .scrollContentBackground(.hidden).hearthGlowOff().background(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
+        .scrollContentBackground(.hidden).hearthGlowOff().hearthCanvas(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
         .task(id: summaryRequested) {
             guard summaryRequested else { return }
             summarizing = true

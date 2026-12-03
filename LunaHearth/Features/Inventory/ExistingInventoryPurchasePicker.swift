@@ -40,7 +40,7 @@ struct ExistingInventoryPurchasePicker: View {
                     }.listRowBackground(InventoryTheme.surface)
                 }
                 if matches.isEmpty { Text("No matching active packs remain. Go back to add the new purchase to inventory.") }
-            }.scrollContentBackground(.hidden).background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+            }.scrollContentBackground(.hidden).hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
                 .navigationTitle("Existing \(grocery.name)").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Back") { dismiss() } }

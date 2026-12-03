@@ -24,6 +24,12 @@ struct LunaHearthApp: App {
             if isUITest && ProcessInfo.processInfo.arguments.contains("--ui-testing-reset-walkthrough") {
                 UserDefaults.standard.set(false, forKey: "welcome.walkthrough.v1.reviewed")
             }
+            if isUITest {
+                // Tests start in Light, or in Desert/Night with --dark/--night; the Look picker still works after launch.
+                let args = ProcessInfo.processInfo.arguments
+                let look: AppLook = args.contains("--night") ? .night : args.contains("--dark") ? .desert : .light
+                UserDefaults.standard.set(look.rawValue, forKey: AppLook.storageKey)
+            }
             #else
             let isUITest = false
             #endif
@@ -170,6 +176,7 @@ struct LunaHearthApp: App {
                 .environment(calendarDelivery).environment(appointmentAlerts)
                 .environment(publicStatus)
                 .environment(\.aiAvailability, (publicStatus.configuration?.allows(.ai) ?? true) ? aiAvailability : .unavailable)
+                .modifier(AppLookModifier())
                 #if DEBUG
                 .modifier(UITestAppearance())
                 .task {
@@ -194,7 +201,6 @@ struct UITestAppearance: ViewModifier {
     func body(content: Content) -> some View {
         if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
             content
-                .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("--dark") ? .dark : .light)
                 .dynamicTypeSize(ProcessInfo.processInfo.arguments.contains("--large-text") ? .accessibility3 : .large)
         } else {
             content

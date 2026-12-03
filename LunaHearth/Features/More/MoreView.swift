@@ -33,7 +33,7 @@ struct MoreView: View {
                     }.frame(maxWidth: 1060).padding(.horizontal, wide ? 32 : 20).padding(.vertical, 20)
                         .frame(maxWidth: .infinity)
                 }.accessibilityIdentifier("more.content")
-            }.background(canvas).foregroundStyle(.primary).tint(.primary)
+            }.hearthCanvas(canvas).foregroundStyle(.primary).tint(.primary)
                 .navigationTitle("More").navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -80,7 +80,7 @@ struct MoreView: View {
     private var settings: some View {
         MoreSection(title: "Settings") {
             NavigationLink { MorePreferencesView() } label: {
-                MoreDestinationRow(title: "Preferences", detail: "Alerts & getting started", symbol: "slider.horizontal.3", accent: AppTheme.plum)
+                MoreDestinationRow(title: "Preferences", detail: "Look & getting started", symbol: "slider.horizontal.3", accent: AppTheme.plum)
             }.accessibilityIdentifier("more.preferences")
             MoreDivider()
             NavigationLink { ConnectionsView() } label: {
@@ -142,11 +142,19 @@ private struct MoreDivider: View {
 private struct MorePreferencesView: View {
     @Environment(LocalHouseholdRepository.self) private var repository
     @AppStorage("warranty.horizon") private var horizon = 30
+    @AppStorage(AppLook.storageKey) private var look = AppLook.desert
     @State private var showingTour = false
     @State private var confirmReset = false
     @State private var error: String?
     var body: some View {
         SettingsDetailPage(title: "Preferences", subtitle: "Small choices for a calmer home.", symbol: "slider.horizontal.3", accent: AppTheme.plum) {
+            SettingsDetailCard(title: "Look", symbol: "moon.stars", accent: AppTheme.clay) {
+                Picker("Look", selection: $look) {
+                    ForEach(AppLook.allCases) { Text($0.label).tag($0) }
+                }.pickerStyle(.segmented).accessibilityIdentifier("more.look")
+                Text("Desert shows sand dunes, Night a starry sky, and Light is white with a moon.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
             SettingsDetailCard(title: "Getting started", symbol: "sparkles", accent: AppTheme.clay) {
                 Text("Explore the ways your household connects.").font(.subheadline).foregroundStyle(.secondary)
                 if let homeID = repository.household?.id {
@@ -240,7 +248,7 @@ struct SettingsDetailPage<Content: View>: View {
                 content
             }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
-        .background(AppTheme.canvas)
+        .hearthCanvas(AppTheme.canvas)
         .tint(accent).foregroundStyle(.primary)
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }

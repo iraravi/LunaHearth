@@ -6,6 +6,10 @@ enum AppTheme {
     static let ink = Color("HearthInk")
     static let muted = Color("HearthMuted")
     static let accent = Color("HearthAccent")
+    /// The one standout tile on a page: near-black in Light, amber in Desert and Night. Text on it uses `onHighlight`.
+    static let highlight = Color("HearthHighlight")
+    /// Solid text colour on `highlight` and prominent buttons, since page canvases are see-through.
+    static let onHighlight = Color("HearthOnHighlight")
     static let secondarySurface = Color("HearthSecondary")
     static let cardCornerRadius: CGFloat = 18
     static let sectionSpacing: CGFloat = 16
@@ -172,7 +176,7 @@ private struct HearthListStyle: ViewModifier {
     var canvas: Color = AppTheme.canvas
     func body(content: Content) -> some View {
         content.scrollContentBackground(.hidden)
-            .background(canvas)
+            .hearthCanvas(canvas)
             .listRowSeparatorTint(AppTheme.ink.opacity(0.12))
             .tint(AppTheme.accent)
             .hearthGlowOff()
@@ -248,4 +252,23 @@ struct HearthEditorialHeader: View {
             Divider().overlay(AppTheme.ink.opacity(0.05))
         }.padding(.vertical, 4)
     }
+}
+
+/// The app's look, chosen in More → Preferences: a sand-dune desert, a starry night, or white with a moon.
+enum AppLook: String, CaseIterable, Identifiable {
+    case desert, night, light
+    static let storageKey = "appearance.look"
+    var id: String { rawValue }
+    var label: String {
+        switch self { case .desert: "Desert"; case .night: "Night"; case .light: "Light" }
+    }
+    var scheme: ColorScheme {
+        switch self { case .desert, .night: .dark; case .light: .light }
+    }
+}
+
+/// Applies the chosen look to the whole app, sheets included.
+struct AppLookModifier: ViewModifier {
+    @AppStorage(AppLook.storageKey) private var look = AppLook.desert
+    func body(content: Content) -> some View { content.preferredColorScheme(look.scheme) }
 }

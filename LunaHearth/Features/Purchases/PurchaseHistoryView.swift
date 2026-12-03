@@ -50,7 +50,7 @@ struct PurchaseHistoryView: View {
             }.padding(20).frame(maxWidth: 1100).frame(maxWidth: .infinity)
         }.navigationTitle("Purchase history").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Find a store or item")
-            .background(ExpenseTheme.canvas).tint(ExpenseTheme.accent).featureCanvas(.expenses)
+            .hearthCanvas(ExpenseTheme.canvas).tint(ExpenseTheme.accent).featureCanvas(.expenses)
     }
     private func historyCard(_ group: PurchaseEntry) -> some View {
         let items = repository.purchases.filter { $0.purchaseID == group.purchaseID }
@@ -119,7 +119,7 @@ private struct PurchaseDetailContent: View {
                 }
             }
         }.navigationTitle("Purchase details").navigationBarTitleDisplayMode(.inline)
-            .background(ExpenseTheme.canvas).tint(ExpenseTheme.accent).featureCanvas(.expenses)
+            .hearthCanvas(ExpenseTheme.canvas).tint(ExpenseTheme.accent).featureCanvas(.expenses)
             .sheet(isPresented: $editingExpense) { ExpenseEditor(item: expense, purchase: expense == nil ? entries.first : nil) }
             .sheet(item: $inventory) { InventoryEditor(item: $0) }
     }

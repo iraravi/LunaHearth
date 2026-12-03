@@ -37,7 +37,7 @@ struct InvitationDesignerView: View {
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .background(AppTheme.canvas)
+            .hearthCanvas(AppTheme.canvas)
             .navigationTitle("Invitation").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { saveChoices(); dismiss() } }
@@ -388,7 +388,7 @@ struct FunctionWishListView: View {
                 } header: { Text("\(wishes.count) \(wishes.count == 1 ? "gift" : "gifts")") }
             }
         }
-        .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas)
+        .scrollContentBackground(.hidden).hearthGlowOff().hearthCanvas(AppTheme.canvas)
         .navigationTitle("Gift wish list")
         .sheet(item: $editing) { WishEditor(wish: $0, functionID: functionID) }
         .alert("Couldn’t save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -479,7 +479,7 @@ struct ReceivedInvitationView: View {
                 }
                 .padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity)
             }
-            .background(AppTheme.canvas)
+            .hearthCanvas(AppTheme.canvas)
             .navigationTitle("Invitation").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
             .onAppear {

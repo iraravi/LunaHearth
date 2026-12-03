@@ -37,7 +37,7 @@ struct FamilyView: View {
                     }
                 }.frame(maxWidth: 1000).padding(20).frame(maxWidth: .infinity)
             }.accessibilityIdentifier("family.content")
-        }.background(AppTheme.canvas)
+        }.hearthCanvas(AppTheme.canvas)
             .foregroundStyle(.primary).tint(.primary)
             .householdHelp(.family)
         .navigationTitle("Family").navigationBarTitleDisplayMode(.inline)
@@ -75,7 +75,7 @@ struct FamilyView: View {
         Image(systemName: symbol).font(.system(size: size * 0.42, weight: .medium))
             .foregroundStyle(color).frame(width: size, height: size)
             .background(color.opacity(0.12), in: Circle())
-            .overlay(Circle().stroke(AppTheme.canvas, lineWidth: 3))
+            .overlay(Circle().stroke(AppTheme.onHighlight, lineWidth: 3))
     }
     private var actions: some View {
         VStack(alignment: .leading, spacing: 12) {

@@ -21,7 +21,7 @@ struct OnboardingView: View {
                 }
                 .padding(24).frame(maxWidth: 700, alignment: .leading).frame(maxWidth: .infinity)
             }
-            .background(WelcomeStyle.canvas).foregroundStyle(WelcomeStyle.ink).tint(WelcomeStyle.ink)
+            .hearthCanvas(WelcomeStyle.canvas).foregroundStyle(WelcomeStyle.ink).tint(WelcomeStyle.ink)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { bottomBar }
             .navigationTitle(isTour ? (started ? "Setup preview" : "Welcome") : (started ? "Create a home" : ""))

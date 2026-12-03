@@ -280,6 +280,7 @@
 		ABBCA5F264AC36A8172E147E /* EntryDraftMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D9355F07F2B131A4EF30284 /* EntryDraftMapping.swift */; };
 		ABBECA127D3D04F52C35CD8F /* InventoryRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9EF9F63E6F1DCC6CFD2CAA /* InventoryRules.swift */; };
 		AC153DB9C64A906BCE620431 /* HouseholdRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 714ABA35B1BFA3729BEE68DC /* HouseholdRules.swift */; };
+		ADE64F3636C5FEC590831D9D /* LookBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100693ABB65B867C5EA6EF73 /* LookBackdrop.swift */; };
 		AE28E445C71291673D2CC435 /* HouseholdSmarts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FDE7945C21275440F3835E2 /* HouseholdSmarts.swift */; };
 		B0C37F79FEE9A44AA8105997 /* CloudKitBackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD6AE3E56E55884D4698462C /* CloudKitBackupService.swift */; };
 		B0EBB529DCC40674DCEBCF05 /* AssignedShopping.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57C08FD1E21AECF953ACDBD /* AssignedShopping.swift */; };
@@ -489,6 +490,7 @@
 		0CAD1A7A545149D4A4E77296 /* InventoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryTests.swift; sourceTree = "<group>"; };
 		0D48DCB34A7ED4BC3F052A53 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0D6E295A796B6D32501F65D2 /* PublicAppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicAppConfiguration.swift; sourceTree = "<group>"; };
+		100693ABB65B867C5EA6EF73 /* LookBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookBackdrop.swift; sourceTree = "<group>"; };
 		1152F566014C0889336BC25B /* MealCookingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealCookingTests.swift; sourceTree = "<group>"; };
 		119B516CED19308BF8E2B802 /* ReceiptSolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptSolverTests.swift; sourceTree = "<group>"; };
 		11C87CCCA6764FA5F0197DB0 /* StoreUpgradeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreUpgradeTests.swift; sourceTree = "<group>"; };
@@ -1571,6 +1573,7 @@
 				3217099408699023C1666237 /* FeatureIllustration.swift */,
 				2BA2C7E44A2888564E51BD30 /* HearthGlass.swift */,
 				B2E1F55B96AA15E995EEBD38 /* HouseholdToggleStyle.swift */,
+				100693ABB65B867C5EA6EF73 /* LookBackdrop.swift */,
 				F26AEB2D3538B5A4D3BF8138 /* PurchaseFeedback.swift */,
 				80D91C6E458A6C7851391587 /* ReviewSafetyNotice.swift */,
 				D7C99D7E24C6C5FCC6A5308E /* SuggestionCard.swift */,
@@ -2246,6 +2249,7 @@
 				C674FCB526C4EF086C840DD8 /* LocalHouseholdRepository.swift in Sources */,
 				252E6EA9D3CE7FB847FE10FF /* LocalReceiptImages.swift in Sources */,
 				5CE9EC87924F9B632FF4E74C /* LocalStoreConfiguration.swift in Sources */,
+				ADE64F3636C5FEC590831D9D /* LookBackdrop.swift in Sources */,
 				A7463B98B8292D1578B90C83 /* LunaHearthApp.swift in Sources */,
 				F6BCA2F25A9F6A67639661E1 /* MealCooking.swift in Sources */,
 				A6533F53C55A4CAC2211B8F2 /* MealCookingView.swift in Sources */,

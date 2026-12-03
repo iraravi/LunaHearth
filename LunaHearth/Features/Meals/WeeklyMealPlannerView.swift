@@ -51,7 +51,7 @@ struct WeeklyMealPlannerView: View {
                 }
                 }
             }.padding(20).frame(maxWidth: 1100).frame(maxWidth: .infinity)
-        }.background(InventoryTheme.canvas).tint(InventoryTheme.accent)
+        }.hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent)
             .navigationTitle("Weekly meals").navigationBarTitleDisplayMode(.inline)
             .sheet(item: $editing) { QuickAddView(draft: $0) }
             .sheet(isPresented: $suggestions) { WeeklyMealDraftView(start: start) }
@@ -130,7 +130,7 @@ struct WeeklyMealDraftView: View {
                         }.padding(16).background(InventoryTheme.surface, in: RoundedRectangle(cornerRadius: 20))
                     }
                 }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
-            }.background(InventoryTheme.canvas).tint(InventoryTheme.accent).featureAvailability(.weeklyMeals).navigationTitle("Review week").navigationBarTitleDisplayMode(.inline)
+            }.hearthCanvas(InventoryTheme.canvas).tint(InventoryTheme.accent).featureAvailability(.weeklyMeals).navigationTitle("Review week").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) { Button("Save") {
@@ -213,7 +213,7 @@ struct WeeklyShoppingReviewView: View {
                         }.buttonStyle(.plain).accessibilityValue(selected.contains(row.id) ? "Selected" : "Not selected").accessibilityIdentifier("week.need.\(row.name)")
                     }
                 }
-            }.scrollContentBackground(.hidden).background(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
+            }.scrollContentBackground(.hidden).hearthCanvas(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
                 .navigationTitle("Weekly shopping").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

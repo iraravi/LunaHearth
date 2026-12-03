@@ -93,7 +93,7 @@ struct ShoppingListView: View {
             }
             functionSections
         }
-        .listStyle(.insetGrouped).scrollContentBackground(.hidden).background(ShoppingTheme.canvas)
+        .listStyle(.insetGrouped).scrollContentBackground(.hidden).hearthCanvas(ShoppingTheme.canvas)
         .foregroundStyle(ShoppingTheme.ink).tint(ShoppingTheme.accent)
         .listSectionSpacing(16)
         .contentMargins(.top, 8, for: .scrollContent)

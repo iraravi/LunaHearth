@@ -33,6 +33,6 @@ struct RootTabView: View {
         .pantryAutoCategorizer()
         .hearthNavigationMaterial(AppTheme.canvas, for: .tabBar)
         .environment(\.featureCanvasCoordinator, canvas)
-        .background((selection == .home ? canvas.color(for: .home) : AppTheme.canvas).ignoresSafeArea())
+        .hearthCanvas(selection == .home ? canvas.color(for: .home) : AppTheme.canvas)
     }
 }

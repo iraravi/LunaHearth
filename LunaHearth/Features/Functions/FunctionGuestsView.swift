@@ -40,7 +40,7 @@ struct FunctionGuestsView: View {
                 }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Guests").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -272,7 +272,7 @@ struct GuestEditor: View {
                     Section { Button("Remove from guest list", role: .destructive) { confirmingDelete = true } }
                 }
             }
-            .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+            .scrollContentBackground(.hidden).hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle(guest == nil ? "Add guest" : "Edit guest").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

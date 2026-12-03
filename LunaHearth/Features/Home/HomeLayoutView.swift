@@ -65,8 +65,8 @@ struct HomeLayoutView: View {
                 }
                 Button { editing = RoomLayoutSelection(roomID: nil) } label: {
                     HStack { Image(systemName: "plus"); Text("Add a room"); Spacer(); Image(systemName: "arrow.right") }
-                        .font(.headline).padding(20).foregroundStyle(AppTheme.canvas)
-                        .background(AppTheme.ink, in: RoundedRectangle(cornerRadius: 16)).hearthGlow(0.5)
+                        .font(.headline).padding(20).foregroundStyle(AppTheme.onHighlight)
+                        .background(AppTheme.highlight, in: RoundedRectangle(cornerRadius: 16)).hearthGlow(0.5)
                 }.accessibilityIdentifier("layout.addRoom")
                 if !rooms.isEmpty {
                     Text("Rooms on this floor").font(AppTheme.sectionTitle)
@@ -94,7 +94,7 @@ struct HomeLayoutView: View {
                 Text("An approximate rectangular layout using the measurements you enter. Saved on this device and synced when you enable household sharing. Not a construction or safety plan.")
                     .font(.footnote).foregroundStyle(AppTheme.muted)
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
-        }.background(AppTheme.canvas).navigationTitle("Home layout").navigationBarTitleDisplayMode(.inline)
+        }.hearthCanvas(AppTheme.canvas).navigationTitle("Home layout").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 Button("Add room", systemImage: "plus") { editing = RoomLayoutSelection(roomID: nil) }
                     .accessibilityIdentifier("layout.toolbarAdd")

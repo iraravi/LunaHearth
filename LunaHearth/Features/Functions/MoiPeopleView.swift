@@ -67,7 +67,7 @@ struct MoiPeopleView: View {
             }.padding(20).frame(maxWidth: wide ? 1100 : 900).frame(maxWidth: .infinity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("People").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Name, village or phone")
     }
@@ -88,7 +88,7 @@ struct MoiPersonView: View {
             content(row, model: model)
         } else {
             ContentUnavailableView("This person was removed", systemImage: "person")
-                .background(AppTheme.canvas)
+                .hearthCanvas(AppTheme.canvas)
                 .onAppear { dismiss() }
         }
     }
@@ -147,7 +147,7 @@ struct MoiPersonView: View {
             }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(AppTheme.canvas).tint(AppTheme.accent)
+        .hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle(row.person.name).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -252,7 +252,7 @@ struct MoiPersonEditor: View {
                     TextField("Notes (optional)", text: $draft.notes, axis: .vertical).lineLimit(2...5)
                 }
             }
-            .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+            .scrollContentBackground(.hidden).hearthCanvas(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle("Edit person").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

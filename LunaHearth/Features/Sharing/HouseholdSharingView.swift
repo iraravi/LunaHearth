@@ -129,7 +129,7 @@ struct HouseholdInvitationView: View {
                     Button("Join shared home") { Task { await sharing.acceptInvitation(repository) } }.accessibilityIdentifier("sharing.accept")
                         .hearthGlassButton(prominent: true, glassInLight: false).controlSize(.large).disabled(sharing.working)
                 }.padding(24)
-            }.background(AppTheme.canvas)
+            }.hearthCanvas(AppTheme.canvas)
                 .toolbar { Button("Not now") { sharing.invitation = nil }.disabled(sharing.working) }
         }.interactiveDismissDisabled(sharing.working)
     }
