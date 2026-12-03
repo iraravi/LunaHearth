@@ -17,7 +17,7 @@ for result, folder, expected in devices:
         subprocess.run(['xcrun','xcresulttool','export','attachments','--path',result,'--output-path',temporary],env=env,check=True,capture_output=True)
         manifest=json.loads((pathlib.Path(temporary)/'manifest.json').read_text())
         captures=[item for test in manifest if test['testIdentifier']=='VisualFlowTests/testAppStoreScreenshots()' for item in test['attachments'] if item.get('suggestedHumanReadableName','').startswith('Store-') and item['exportedFileName'].endswith('.png')]
-        assert len(captures)==6, f'{folder}: expected six captures, found {len(captures)}'
+        assert 6<=len(captures)<=10, f'{folder}: expected 6 to 10 captures, found {len(captures)}'
         for item in captures:
             name=item['suggestedHumanReadableName'].split('_')[0]
             source=pathlib.Path(temporary)/item['exportedFileName']

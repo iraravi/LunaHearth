@@ -478,7 +478,8 @@ final class VisualFlowTests: XCTestCase {
     func testAppStoreScreenshots() {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--ui-testing-ai-ready", "--ui-testing-pantry", "--store-screenshots"]
+        app.launchArguments = ["--ui-testing", "--ui-testing-ai-ready", "--ui-testing-pantry", "--ui-testing-functions",
+                               "--store-screenshots", "--dark"]
         app.launch()
         XCTAssertTrue(app.buttons["Today"].firstMatch.waitForExistence(timeout: 10))
         capture("Store-01-Today", app: app)
@@ -503,6 +504,21 @@ final class VisualFlowTests: XCTestCase {
         tapVisible("home.expenses", app: app)
         XCTAssertTrue(app.staticTexts["expenses.total"].waitForExistence(timeout: 5))
         capture("Store-06-Expenses", app: app)
+        // Family functions, a wedding and Plan with AI (3.0).
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["Home"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Home"].firstMatch.tap()
+        tapVisible("home.functions", app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["function.Priya's wedding"].firstMatch.waitForExistence(timeout: 5))
+        capture("Store-07-Functions", app: app)
+        tapVisible("function.Priya's wedding", app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["function.guests"].firstMatch.waitForExistence(timeout: 5))
+        capture("Store-08-Wedding", app: app)
+        tapVisible("function.quick.plan", app: app)
+        tapVisible("planner.chip.150–300", app: app)
+        tapVisible("planner.chip.Veg and non-veg", app: app)
+        XCTAssertTrue(app.descendants(matching: .any)["planner.note"].firstMatch.waitForExistence(timeout: 5))
+        capture("Store-09-Plan-with-AI", app: app)
     }
 
     func testStoreFailureNeverShowsNewHomeSetup() {

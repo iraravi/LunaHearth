@@ -8,7 +8,7 @@ struct HelpStep: Sendable {
 }
 
 enum HouseholdHelpTopic: String, CaseIterable, Identifiable, Sendable {
-    case connected, today, home, pantry, shopping, receipts, expenses, meals, calendar, family
+    case connected, today, home, pantry, shopping, receipts, expenses, meals, calendar, functions, family
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -21,6 +21,7 @@ enum HouseholdHelpTopic: String, CaseIterable, Identifiable, Sendable {
         case .expenses: "Understand your spending"
         case .meals: "Plan from your pantry"
         case .calendar: "Make time together"
+        case .functions: "Plan a family function"
         case .family: "Share your home"
         }
     }
@@ -35,6 +36,7 @@ enum HouseholdHelpTopic: String, CaseIterable, Identifiable, Sendable {
         case .expenses: "chart.bar"
         case .meals: "fork.knife"
         case .calendar: "calendar"
+        case .functions: "gift"
         case .family: "person.2"
         }
     }
@@ -56,6 +58,7 @@ enum HouseholdHelpTopic: String, CaseIterable, Identifiable, Sendable {
         case .expenses: "See recorded purchases by month and currency."
         case .meals: "Turn recorded ingredients into ideas for your week."
         case .calendar: "Appointments for the people in your home."
+        case .functions: "Guests, jobs, a menu and gifts for the functions you host or attend."
         case .family: "Use it on your own, or invite someone you trust."
         }
     }
@@ -116,6 +119,14 @@ enum HouseholdHelpTopic: String, CaseIterable, Identifiable, Sendable {
                 HelpStep(title: "Find each person's plans", detail: "Use the people and date controls to focus your view. Check filters if an appointment is missing.", symbol: "person.crop.circle"),
                 HelpStep(title: "Choose Apple Calendar separately", detail: "Use the event's Apple Calendar option if you want a copy there. Connecting Apple Calendar is optional and requires permission.", symbol: "calendar.badge.checkmark")
             ]
+        case .functions:
+            [
+                HelpStep(title: "Add a function", detail: "Open Home, then Functions, and tap +. Choose the kind, such as a wedding or birthday, the date and the place, and whether you are hosting or attending.", symbol: "plus.circle"),
+                HelpStep(title: "Plan with AI", detail: "On a function you host, tap Plan with AI and answer three quick questions. You get a suggested checklist, day plan, menu and shopping list, made on this device. Untick any line you don't want; nothing is saved until you tap Add.", symbol: "sparkles"),
+                HelpStep(title: "Invite your guests", detail: "Add guests, make an invitation card and send each person their own invitation by Messages, WhatsApp or Mail. Replies update the guest list.", symbol: "envelope"),
+                HelpStep(title: "Keep the gift book", detail: "Tap Gift to note what each person gave, for functions you host or attend. Gifts are private and never go out with an invitation.", symbol: "gift"),
+                HelpStep(title: "Shop for home and the function together", detail: "Turn on Also show on home lists to see the function's jobs and shopping in Reminders and Groceries.", symbol: "basket")
+            ]
         case .family:
             [
                 HelpStep(title: "Invite through Family", detail: "Use Apple's sharing screen to send an invitation by Messages or Mail. Creating a profile alone does not grant access.", symbol: "person.badge.plus"),
@@ -128,6 +139,8 @@ enum HouseholdHelpTopic: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .pantry, .meals:
             "Recorded dates and meal ideas do not verify freshness, allergens or food safety. Meal ideas do not include cooking instructions."
+        case .functions:
+            "AI suggestions can be incomplete or wrong. Plan with AI works without Apple Intelligence by showing a ready-made plan for the kind of function."
         case .family:
             "Sharing is optional. Check people and access before sharing private household information."
         case .receipts, .connected:
@@ -166,6 +179,8 @@ struct HouseholdHelpAnswer: Identifiable, Sendable {
         .init(id: "quantity", question: "Does inventory update itself?", answer: "Receipts and shopping purchases can update inventory after your review. The app cannot see what you consume. Update amounts or mark items used up as needed."),
         .init(id: "duplicates", question: "What if an item is already in my pantry?", answer: "Review the existing match when completing shopping or importing a receipt. Check the amount and unit before updating it. Choose a separate pack only when you want a separate record."),
         .init(id: "ai", question: "Where are the AI buttons?", answer: "AI-only controls appear when Apple's on-device model is available. Check More → AI Status. Manual entry, label reading and built-in ideas remain available without AI."),
+        .init(id: "planner", question: "How does Plan with AI work?", answer: "Open a function you host and tap Plan with AI. It asks how many people are coming, about food and any extras, then suggests jobs, a day plan, a menu and shopping. It runs on this device with Apple's on-device model, or shows a ready-made plan when that isn't available. Nothing is added until you tap Add."),
+        .init(id: "look", question: "How do I change the look of the app?", answer: "Go to More, then Preferences, then Look. Choose Desert for sand dunes, Night for a starry sky, or Light for a white sky with a moon. The change applies right away."),
         .init(id: "privacy", question: "Can I use the app without sharing?", answer: "Yes. Household records work locally. iCloud sharing is optional. Help and setup progress stay on this device and do not turn on services or request permissions."),
         .init(id: "receipt", question: "Can a receipt get a name or total wrong?", answer: "Yes. Check every suggested name, amount and total against the receipt and packaging. Optional AI decoding also needs review. You can correct the entries before saving.")
     ]

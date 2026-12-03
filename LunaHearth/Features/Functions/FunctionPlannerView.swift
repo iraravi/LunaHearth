@@ -107,7 +107,7 @@ struct FunctionPlannerView: View {
                         .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .accessibilityIdentifier("planner.note")
                     Button(action: makePlan) {
-                        Image(systemName: "arrow.up").font(.body.weight(.bold)).foregroundStyle(.white)
+                        Image(systemName: "arrow.up").font(.body.weight(.bold)).foregroundStyle(AppTheme.onHighlight)
                             .frame(width: 40, height: 40).background(AppTheme.accent, in: Circle())
                             .frame(minWidth: 44, minHeight: 44)
                     }.buttonStyle(.plain).accessibilityLabel("Make my plan").accessibilityIdentifier("planner.make")
@@ -173,7 +173,7 @@ struct FunctionPlannerView: View {
 
     private func bubble(_ text: String, symbol: String = "sparkles") -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+            Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.onHighlight)
                 .frame(width: 30, height: 30).background(AppTheme.accent, in: Circle()).accessibilityHidden(true)
             Text(text).font(.body).foregroundStyle(AppTheme.ink).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 14).padding(.vertical, 10)
@@ -186,7 +186,7 @@ struct FunctionPlannerView: View {
     private func answer(_ text: String) -> some View {
         HStack {
             Spacer(minLength: 48)
-            Text(text).font(.body.weight(.medium)).foregroundStyle(.white)
+            Text(text).font(.body.weight(.medium)).foregroundStyle(AppTheme.onHighlight)
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(AppTheme.accent, in: UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18,
                                                                         bottomTrailingRadius: 4, topTrailingRadius: 18, style: .continuous))
@@ -196,7 +196,7 @@ struct FunctionPlannerView: View {
     private func chip(_ text: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(text).font(.subheadline.weight(.semibold)).lineLimit(1)
-                .foregroundStyle(selected ? Color.white : AppTheme.accent)
+                .foregroundStyle(selected ? AppTheme.onHighlight : AppTheme.accent)
                 .padding(.horizontal, 14).frame(minHeight: 44)
                 .background(selected ? AppTheme.accent : AppTheme.accent.opacity(0.1), in: Capsule())
                 .contentShape(Capsule())

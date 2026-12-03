@@ -17,6 +17,8 @@ struct HouseholdHelpTests {
         #expect(HouseholdHelpTopic.pantry.matches("  EXPIRY  "))
         #expect(HouseholdHelpTopic.connected.matches("receipt"))
         #expect(HouseholdHelpTopic.calendar.matches("permission"))
+        #expect(HouseholdHelpTopic.functions.matches("Plan with AI"))
+        #expect(HouseholdHelpAnswer.all.contains { $0.id == "look" && $0.matches("Desert") })
         #expect(HouseholdHelpAnswer.all.contains { $0.id == "sync" && $0.matches("another device") })
         #expect(!HouseholdHelpTopic.allCases.contains { $0.matches("zz-no-such-topic") })
         #expect(HouseholdHelpTopic.allCases.allSatisfy { $0.matches("   ") })
