@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The guest list: who is invited, who is coming, how many, and who got a return gift
-/// (thamboolam bag). People the invitation is sent to are added here, and sealed replies from
-/// guests' Nam Illam update their status on their own (ADR-054).
+/// (thamboolam bag). Each guest has an Invite button that sends their own invitation and marks
+/// them sent; sealed replies from guests' Nam Illam update their status on their own (ADR-054).
 struct FunctionGuestsView: View {
     let functionID: UUID
     @Environment(LocalHouseholdRepository.self) private var repository
@@ -13,6 +13,7 @@ struct FunctionGuestsView: View {
     @State private var error: String?
     @State private var personal: InvitationShare?
     @State private var personalGuest: UUID?
+    @State private var pickingContacts = false
 
     var body: some View {
         let guests = repository.guestRecords(for: functionID)
@@ -24,15 +25,16 @@ struct FunctionGuestsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard(summary)
-                Button { adding = true } label: {
-                    Label("Add guest", systemImage: "person.badge.plus").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                }.hearthGlassButton(prominent: true).accessibilityIdentifier("guests.add")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { addButtons }
+                    VStack(spacing: 12) { addButtons }
+                }
                 Picker("Show", selection: $filter) {
                     Text("All").tag(GuestStatus?.none)
                     ForEach(GuestStatus.allCases) { Text($0.label).tag(GuestStatus?.some($0)) }
                 }.pickerStyle(.segmented).accessibilityIdentifier("guests.filter")
                 if shown.isEmpty {
-                    Text(guests.isEmpty ? "Add the families and people you invite. Moi givers can be picked from this list." : "No one matches.")
+                    Text(guests.isEmpty ? "Add the families and people you invite, then tap Invite next to each one to send their invitation on WhatsApp, Messages or Mail." : "No one matches.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     VStack(spacing: 0) {
@@ -48,12 +50,15 @@ struct FunctionGuestsView: View {
         .navigationTitle("Guests").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Name, village or phone")
         .sheet(isPresented: $adding) { GuestEditor(functionID: functionID) }
+        .background(ContactsPickerPresenter(isPresented: $pickingContacts) { people in
+            run { try repository.addGuests(people, functionID: functionID) }
+        })
         .sheet(item: $editing) { GuestEditor(functionID: functionID, guest: $0) }
         .sheet(item: $personal) { share in
             ActivityView(items: share.items) { completed in
                 try? FileManager.default.removeItem(at: share.folder)
                 if completed, let id = personalGuest { run { _ = try repository.markInvited([], guests: [id], functionID: functionID) } }
-                personal = nil
+                personal = nil; personalGuest = nil
             }.presentationDetents([.medium, .large])
         }
         .task(id: repository.writeRevision) {
@@ -85,50 +90,77 @@ struct FunctionGuestsView: View {
         }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
     }
 
+    @ViewBuilder private var addButtons: some View {
+        Button { adding = true } label: {
+            Label("Add guest", systemImage: "person.badge.plus").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+        }.hearthGlassButton(prominent: true).accessibilityIdentifier("guests.add")
+        Button { pickingContacts = true } label: {
+            Label("From Contacts", systemImage: "person.crop.circle.badge.plus").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+        }.hearthGlassButton().accessibilityIdentifier("guests.fromContacts")
+    }
+
     private func row(_ guest: GuestRecord, person: ContactRecord?) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Button { editing = repository.functionGuests.first { $0.id == guest.id } } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(person?.name ?? "").font(.headline)
-                    let detail = [person?.detail ?? "", "\(guest.headCount) \(guest.headCount == 1 ? "person" : "people")"].filter { !$0.isEmpty }
-                    Text(detail.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-                    if let note = inviteNote(guest.id) {
-                        Label(note.text, systemImage: note.symbol).font(.caption.weight(.medium)).foregroundStyle(AppTheme.accent)
-                            .accessibilityIdentifier("guest.invite.\(person?.name ?? "")")
-                    }
-                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityIdentifier("guest.\(person?.name ?? "")")
+        let name = person?.name ?? ""
+        let model = repository.functionGuests.first { $0.id == guest.id }
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Button { editing = model } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(name).font(.headline)
+                        let detail = [person?.detail ?? "", "\(guest.headCount) \(guest.headCount == 1 ? "person" : "people")"].filter { !$0.isEmpty }
+                        Text(detail.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityIdentifier("guest.\(name)")
+                inviteLine(model, name: name)
+            }
             Menu {
                 ForEach(GuestStatus.allCases) { status in
                     Button(status.label) { run { try repository.setGuestStatus(guest.id, status) } }
                 }
-                Divider()
-                Button("Send their own invitation", systemImage: "envelope.open") { sendOwn(guest.id) }
             } label: {
                 Text(guest.status.label).font(.caption.weight(.semibold)).padding(.horizontal, 10).frame(minHeight: 32)
                     .background(AppTheme.secondarySurface, in: Capsule())
-            }.accessibilityLabel("Status \(guest.status.label)").accessibilityIdentifier("guest.status.\(person?.name ?? "")")
+            }.accessibilityLabel("Status \(guest.status.label)").accessibilityIdentifier("guest.status.\(name)")
             Button { run { try repository.setReturnGift(guest.id, given: !guest.returnGiftGiven) } } label: {
                 Image(systemName: guest.returnGiftGiven ? "bag.fill" : "bag").frame(width: 32, height: 32)
             }.hearthIconButton()
                 .accessibilityLabel(guest.returnGiftGiven ? "Return gift given" : "Return gift not given")
-                .accessibilityIdentifier("guest.returnGift.\(person?.name ?? "")")
+                .accessibilityIdentifier("guest.returnGift.\(name)")
         }.padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 44)
+    }
+
+    /// Invite (or send again), with when it was sent or when they replied.
+    @ViewBuilder private func inviteLine(_ guest: FunctionGuest?, name: String) -> some View {
+        let sent = guest?.invitedAt
+        HStack(spacing: 10) {
+            Button { if let guest { sendOwn(guest.id) } } label: {
+                Label(sent == nil ? "Invite" : "Send again", systemImage: sent == nil ? "paperplane.fill" : "paperplane")
+                    .font(.subheadline.weight(.semibold)).padding(.horizontal, 4).frame(minHeight: 44)
+            }.hearthGlassButton(prominent: sent == nil)
+                .disabled(guest == nil || personalGuest != nil)
+                .accessibilityLabel(sent == nil ? "Invite \(name)" : "Send \(name) the invitation again")
+                .accessibilityIdentifier("guest.inviteButton.\(name)")
+            if let note = inviteNote(guest) {
+                Label(note.text, systemImage: note.symbol).font(.caption.weight(.medium)).foregroundStyle(AppTheme.accent)
+                    .accessibilityIdentifier("guest.invite.\(name)")
+            }
+        }
     }
 
     private func run(_ change: () throws -> Void) {
         do { try change() } catch { self.error = userFacingError(error) }
     }
 
-    private func inviteNote(_ id: UUID) -> (text: String, symbol: String)? {
-        guard let guest = repository.functionGuests.first(where: { $0.id == id }) else { return nil }
-        if let replied = guest.repliedAt { return ("Replied in Nam Illam, \(replied.formatted(date: .abbreviated, time: .omitted))", "checkmark.seal") }
-        if let sent = guest.invitedAt { return ("Invitation sent \(sent.formatted(date: .abbreviated, time: .omitted))", "paperplane") }
+    private func inviteNote(_ guest: FunctionGuest?) -> (text: String, symbol: String)? {
+        guard let guest else { return nil }
+        if let replied = guest.repliedAt { return ("Replied \(replied.formatted(date: .abbreviated, time: .omitted))", "checkmark.seal") }
+        if let sent = guest.invitedAt { return ("Sent \(sent.formatted(date: .abbreviated, time: .omitted))", "checkmark") }
         return nil
     }
 
     /// An invitation for this guest only. Its private code makes their reply match them exactly.
     private func sendOwn(_ guestID: UUID) {
+        personalGuest = guestID
         Task {
             do {
                 try repository.prepareGuestInvitation(guestID)
@@ -136,12 +168,16 @@ struct FunctionGuestsView: View {
                 try repository.saveInvitation(draft, functionID: functionID)
                 var flyer: Data?
                 if let home = repository.household?.id { flyer = try? await FunctionInvitationFiles().flyer(home: home, function: functionID) }
+                if draft.usesOwnFlyer && flyer == nil {
+                    personalGuest = nil
+                    error = "Choose your flyer first: open the function, tap Invitation, and pick it."
+                    return
+                }
                 guard let payload = repository.invitationPayload(for: functionID, draft: draft, flyer: flyer, guest: guestID) else {
                     throw HouseholdValidation.invalidReference
                 }
-                personalGuest = guestID
                 personal = try InvitationShare.make(payload, pictureOnly: false)
-            } catch { self.error = userFacingError(error) }
+            } catch { personalGuest = nil; self.error = userFacingError(error) }
         }
     }
 }

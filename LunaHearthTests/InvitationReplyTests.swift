@@ -86,6 +86,11 @@ import Testing
         #expect(Set(marked).contains(existing) && repo.functionGuests.count == 2, "Someone already on the list is not added twice")
         #expect(repo.functionGuests.allSatisfy { $0.invitedAt != nil && $0.statusRawValue == "invited" })
 
+        var kavya = GuestDraft(); kavya.name = "Kavya"
+        let added = try repo.addGuests([kavya, selvi], functionID: id)
+        #expect(added.count == 2 && repo.functionGuests.count == 3, "Adding from Contacts reuses Selvi")
+        #expect(repo.functionGuests.first { $0.id == added[0] }?.invitedAt == nil, "Added is not the same as sent")
+
         let code = try repo.prepareGuestInvitation(existing)
         #expect(try repo.prepareGuestInvitation(existing) == code)
         let own = try #require(repo.invitationPayload(for: id, draft: repo.invitationDraft(for: id), flyer: nil, guest: existing))

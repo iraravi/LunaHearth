@@ -17,11 +17,6 @@ struct InvitationDesignerView: View {
     @State private var error: String?
     @State private var sending: InvitationShare?
     @State private var width: CGFloat = 0
-    @State private var recipients: [GuestDraft] = []
-    @State private var pickedGuests: Set<UUID> = []
-    @State private var pickingContacts = false
-    @State private var pickingGuests = false
-    @State private var lastSent: String?
     private let files = FunctionInvitationFiles()
 
     private var wide: Bool { FunctionLayout.isWide(width: width, accessibilityText: typeSize.isAccessibilitySize) }
@@ -47,10 +42,8 @@ struct InvitationDesignerView: View {
             }
             .task { await load() }
             .onChange(of: photoItem) { _, item in if let item { choose(item) } }
-            .background(ContactsPickerPresenter(isPresented: $pickingContacts) { add($0) })
-            .sheet(isPresented: $pickingGuests) { GuestPickerSheet(functionID: functionID, selection: $pickedGuests) }
             .sheet(item: $sending) { share in
-                ActivityView(items: share.items) { completed in finish(share, completed: completed) }.presentationDetents([.medium, .large])
+                ActivityView(items: share.items) { _ in finish(share) }.presentationDetents([.medium, .large])
             }
             .alert("Couldn’t make the invitation", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -79,7 +72,6 @@ struct InvitationDesignerView: View {
             }
             if !draft.usesOwnFlyer { designSection }
             sectionsSection
-            recipientsSection
             Section {
                 Toggle("Guests reply in Nam Illam", isOn: $draft.repliesInApp).accessibilityIdentifier("invite.repliesInApp")
             } footer: {
@@ -96,14 +88,14 @@ struct InvitationDesignerView: View {
             }
             Section {
                 Button { send(pictureOnly: false) } label: {
-                    Label("Send invitation", systemImage: "paperplane").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                    Label("Send to a group or anyone", systemImage: "paperplane").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                 }.hearthGlassButton(prominent: true).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                     .disabled(working).accessibilityIdentifier("invite.send")
                 Button { send(pictureOnly: true) } label: {
                     Label("Send the card picture only", systemImage: "photo").frame(maxWidth: .infinity, minHeight: 44)
                 }.listRowBackground(Color.clear).disabled(working).accessibilityIdentifier("invite.sendPicture")
             } footer: {
-                Text("Choose WhatsApp, Mail or Messages. The message carries the card, a calendar entry and a Nam Illam file that saves the date in one tap. The invitation itself is never uploaded or posted anywhere.")
+                Text("To invite people one by one and see who's coming, use Invite next to each name in Guests. Use this button for a WhatsApp group or anyone not on your list. The message carries the card, a calendar entry and a Nam Illam file; the invitation itself is never uploaded or posted anywhere.")
                     .accessibilityIdentifier("invite.privacy")
             }
         }
@@ -159,40 +151,6 @@ struct InvitationDesignerView: View {
         } header: { Text("Show on the invitation") } footer: {
             Text("Everything here is off unless you turn it on. Moi, spending and phone numbers are never included.")
         }
-    }
-
-    private var recipientsSection: some View {
-        let guestNames = repository.functionGuests.filter { pickedGuests.contains($0.id) }.compactMap { repository.contact($0.contactID)?.name }
-        let count = recipients.count + pickedGuests.count
-        return Section {
-            ForEach(Array(recipients.enumerated()), id: \.offset) { index, person in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(person.name)
-                        if !person.phone.isEmpty { Text(person.phone).font(.caption).foregroundStyle(.secondary) }
-                    }
-                    Spacer()
-                    Button("Remove", systemImage: "minus.circle") { recipients.remove(at: index) }.labelStyle(.iconOnly)
-                        .foregroundStyle(.secondary)
-                }.accessibilityIdentifier("invite.recipient.\(person.name)")
-            }
-            if !guestNames.isEmpty {
-                Label(guestNames.sorted().joined(separator: ", "), systemImage: "person.3").font(.subheadline)
-                    .accessibilityIdentifier("invite.recipient.guests")
-            }
-            Button { pickingContacts = true } label: { Label("Choose from Contacts", systemImage: "person.crop.circle.badge.plus") }
-                .frame(minHeight: 44).accessibilityIdentifier("invite.fromContacts")
-            Button { pickingGuests = true } label: { Label("Choose from guest list", systemImage: "person.3") }
-                .frame(minHeight: 44).accessibilityIdentifier("invite.fromGuests")
-            if let lastSent { Label(lastSent, systemImage: "checkmark.circle.fill").font(.footnote).foregroundStyle(AppTheme.accent).accessibilityIdentifier("invite.lastSent") }
-        } header: { Text(count == 0 ? "Sending to" : "Sending to \(count)") } footer: {
-            Text("When you send, they're added to Guests as Invited, so you never type them twice. Skip this when sending to a WhatsApp group. Only the contacts you tap are read.")
-        }
-    }
-
-    private func add(_ people: [GuestDraft]) {
-        let known = Set(recipients.map { MoiRules.fold($0.name) + "|" + FunctionRules.digits($0.phone) })
-        recipients += people.filter { !known.contains(MoiRules.fold($0.name) + "|" + FunctionRules.digits($0.phone)) }
     }
 
     private func toggle(_ section: InviteSection, count: Int, empty: String) -> some View {
@@ -259,15 +217,9 @@ struct InvitationDesignerView: View {
         } catch { self.error = userFacingError(error) }
     }
 
-    private func finish(_ share: InvitationShare, completed: Bool) {
+    private func finish(_ share: InvitationShare) {
         try? FileManager.default.removeItem(at: share.folder)
         sending = nil
-        guard completed, !recipients.isEmpty || !pickedGuests.isEmpty else { return }
-        do {
-            let marked = try repository.markInvited(recipients, guests: pickedGuests, functionID: functionID)
-            lastSent = "\(marked.count) marked Invited in Guests"
-            recipients = []; pickedGuests = []
-        } catch { self.error = userFacingError(error) }
     }
 }
 

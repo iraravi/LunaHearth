@@ -4,11 +4,11 @@ Status: Accepted, 2026-12-02. The user asked that guests' replies update the gue
 
 ## Decision
 
-**Invited without typing twice.** On the Invite screen the host picks who the invitation is going to:
-- from iPhone Contacts, using the system contact picker, which gives the app only the people tapped and needs no Contacts permission; or
-- from the guest list.
+**Invited without typing twice.** People are invited from the Guests screen, one row at a time:
+- Guests are added by typing them in, or with "From Contacts", which uses the system contact picker. It gives the app only the people tapped and needs no Contacts permission. Anyone already on the list (same contact, or same name and village) is reused, not added twice.
+- Each guest has an Invite button. It opens the share sheet with that guest's own invitation, carrying a private 16-hex code so their reply matches them exactly. When the share sheet reports it was sent, the guest is marked sent with the date, and the button becomes "Send again".
 
-When the share sheet reports the message was sent, those people are added to Guests as Invited (matched by name and village, so nobody is added twice), with the date sent. A guest's row can also "Send their own invitation", which carries a private 16-hex code so that guest's reply matches them exactly.
+Revised 2026-12-02: the first version had a "Sending to" contact picker on the Invite screen. The user found it confusing, because WhatsApp then asks again who to send to (no app can choose a WhatsApp chat for the user). The Invite screen now only designs the card; its send button is for WhatsApp groups and anyone not on the list, and does not change the guest list. Anyone who replies in Nam Illam is still added to Guests on their own.
 
 **Sealed replies.** When the host makes the invitation, the function gets a random 32-hex mailbox name and a Curve25519 key pair:
 - The private key is stored on FamilyFunction. It travels only where the function already does: encrypted backups, and family sync when the function is shared, so co-hosts collect replies too.

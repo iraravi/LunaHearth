@@ -132,15 +132,18 @@ final class FunctionPlannerUITests: XCTestCase {
         XCTAssertTrue(reveal("invite.section.gifts", app: app))
         gifts.switches.firstMatch.exists ? gifts.switches.firstMatch.tap() : gifts.tap()
         XCTAssertTrue(reveal("invite.detailsPreview", app: app) || element("invite.detailsPreview", app: app).exists)
-        // Pick who it goes to, so they land on the guest list as Invited.
-        tap("invite.fromGuests", app: app)
-        tap("invite.pickGuest.Anitha", app: app)
-        tap("invite.pickGuest.done", app: app)
-        XCTAssertTrue(reveal("invite.recipient.guests", app: app))
+        XCTAssertFalse(element("invite.fromContacts", app: app).exists, "People are invited from Guests, not picked here")
         XCTAssertTrue(reveal("invite.repliesInApp", app: app))
         XCTAssertTrue(reveal("invite.privacy", app: app))
         capture("Invitation-Designer", app: app)
         app.buttons["Close"].firstMatch.tap()
+
+        // Each guest is invited from the guest list, so sending marks the right person.
+        tap("function.guests", app: app)
+        XCTAssertTrue(element("guest.inviteButton.Anitha", app: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("guests.fromContacts", app: app).exists)
+        capture("Guests-Invite", app: app)
+        goBack(app)
 
         tap("function.wishes", app: app)
         XCTAssertTrue(element("wish.Silver kuthuvilakku", app: app).waitForExistence(timeout: 5))

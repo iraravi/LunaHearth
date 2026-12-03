@@ -109,6 +109,18 @@ extension LocalHouseholdRepository {
     /// Adds the people we are sending the invitation to as guests marked Invited, or marks the
     /// ones already on the list. Replies they send later update these same guests.
     @discardableResult func markInvited(_ people: [GuestDraft], guests guestIDs: Set<UUID> = [], functionID: UUID) throws -> [UUID] {
+        let all = Set(try addGuests(people, functionID: functionID)).union(guestIDs)
+        try commit {
+            for guest in functionGuests where guest.functionID == functionID && all.contains(guest.id) {
+                guest.invitedAt = .now; guest.modifiedAt = .now
+            }
+        }
+        return Array(all)
+    }
+
+    /// Adds people to the guest list, reusing anyone already on it (same contact, or same name and
+    /// village). Returns their guest ids in the order given.
+    @discardableResult func addGuests(_ people: [GuestDraft], functionID: UUID) throws -> [UUID] {
         guard function(functionID) != nil else { throw HouseholdValidation.invalidReference }
         var ids: [UUID] = []
         for person in people {
@@ -120,13 +132,7 @@ extension LocalHouseholdRepository {
             }
             ids.append(try existing?.id ?? saveGuest(person, functionID: functionID))
         }
-        let all = Set(ids).union(guestIDs)
-        try commit {
-            for guest in functionGuests where guest.functionID == functionID && all.contains(guest.id) {
-                guest.invitedAt = .now; guest.modifiedAt = .now
-            }
-        }
-        return Array(all)
+        return ids
     }
 
     /// Gives one guest a private code for their own invitation, so their reply matches them exactly.
