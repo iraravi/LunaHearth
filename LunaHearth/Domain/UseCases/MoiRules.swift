@@ -452,7 +452,7 @@ enum MoiRules {
         if !summary.totals.isEmpty { parts.append(moneyList(summary.totals)) }
         if summary.gifts > 0 { parts.append("\(summary.gifts) \(summary.gifts == 1 ? "gift" : "gifts")") }
         let subtitle = [function.kindLabel, dayLabel(function.day), function.venue,
-                        function.hostedByUs ? "Moi received" : "Moi given"].filter { !$0.isEmpty }.joined(separator: " · ")
+                        function.hostedByUs ? "Gifts received" : "Gifts given"].filter { !$0.isEmpty }.joined(separator: " · ")
         return MoiExportSheet(title: function.name, subtitle: subtitle, received: function.hostedByUs, rows: rows,
                               summary: parts.joined(separator: " · "), fileName: fileName(function))
     }
@@ -461,7 +461,7 @@ enum MoiRules {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " -"))
         let safe = String(String.UnicodeScalarView(function.name.unicodeScalars.map { allowed.contains($0) ? $0 : " " }))
             .split(separator: " ").joined(separator: " ")
-        return "Moi \(function.day) \(safe.prefix(60))".trimmingCharacters(in: .whitespaces)
+        return "Gifts \(function.day) \(safe.prefix(60))".trimmingCharacters(in: .whitespaces)
     }
 
     static func csv(_ sheet: MoiExportSheet) -> String {

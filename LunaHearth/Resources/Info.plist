@@ -69,7 +69,7 @@
     <key>UIBackgroundModes</key>
     <array><string>remote-notification</string></array>
     <key>NSFaceIDUsageDescription</key>
-    <string>Face ID keeps your moi register private when you turn on the moi lock.</string>
+    <string>Face ID keeps your gift book private when you turn on the gift lock.</string>
     <key>NSCameraUsageDescription</key>
     <string>Nam Illam uses the camera when you choose to scan a receipt or photograph kitchen items. Review the extracted details before saving.</string>
     <key>NSPhotoLibraryUsageDescription</key>

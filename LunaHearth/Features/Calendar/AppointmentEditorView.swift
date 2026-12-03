@@ -139,7 +139,7 @@ struct AppointmentEditorView: View {
     }
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16, content: content).frame(maxWidth: .infinity, alignment: .leading).padding(18)
-            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
     }
     private func save(allowConflict: Bool = false) {
         guard let homeID else { error = "Create or join a household first."; return }

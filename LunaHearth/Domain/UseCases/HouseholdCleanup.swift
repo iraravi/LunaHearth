@@ -11,7 +11,7 @@ enum HouseholdCleanupScope: String, CaseIterable, Identifiable {
     case .meals: "All saved meal plans and their linked preparation tasks. Pantry and shopping stay."
     case .expenses: "All expense and refund entries. Purchase history, pantry and shopping stay."
     case .tasks: "All household tasks, including meal preparation tasks. Meal plans stay. Connected Apple Reminders are not erased."
-    case .functions: "All functions on this device with their guests, moi, vendors, day plans, checklists, shopping, spending and menus. Home lists stay."
+    case .functions: "All functions on this device with their guests, gifts, vendors, day plans, checklists, shopping, spending and menus. Home lists stay."
     } }
 }
 struct HouseholdCleanupPreview: Identifiable {

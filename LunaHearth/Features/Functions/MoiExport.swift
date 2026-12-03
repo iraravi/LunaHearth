@@ -46,7 +46,7 @@ enum MoiPDFRenderer {
                     draw(sheet.summary, font: .boldSystemFont(ofSize: 12), in: CGRect(x: margin, y: y, width: pageSize.width - margin * 2, height: 16))
                     y += 26
                 }
-                cells(["No.", "Name", "Village", "Relation", "Moi", "Note"], y: y, font: .boldSystemFont(ofSize: 10))
+                cells(["No.", "Name", "Village", "Relation", "Gift", "Note"], y: y, font: .boldSystemFont(ofSize: 10))
                 y += rowHeight
                 rule(context.cgContext, y: y - 4, color: .black, width: 1)
                 draw("Page \(page)", font: .systemFont(ofSize: 9), color: .gray,

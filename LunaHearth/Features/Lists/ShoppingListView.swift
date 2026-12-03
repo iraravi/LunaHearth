@@ -91,6 +91,7 @@ struct ShoppingListView: View {
                         .foregroundStyle(ShoppingTheme.ink).padding(.vertical, 6)
                 }.listRowBackground(ShoppingTheme.surface)
             }
+            functionSections
         }
         .listStyle(.insetGrouped).scrollContentBackground(.hidden).background(ShoppingTheme.canvas)
         .foregroundStyle(ShoppingTheme.ink).tint(ShoppingTheme.accent)
@@ -296,6 +297,49 @@ struct ShoppingListView: View {
                     Button("Add to pantry", systemImage: "shippingbox") { purchase = item }.tint(InventoryTheme.accent)
                 }
             }
+            .entryActions(.editing(item))
+    }
+
+    /// Shopping for functions the family chose to show here, each under its own heading.
+    @ViewBuilder private var functionSections: some View {
+        ForEach(repository.functionsOnHomeLists) { function in
+            let items = repository.homeListGroceries(for: function).filter { showCompleted || !$0.isCompleted }
+            if !items.isEmpty {
+                Section {
+                    ForEach(items) { item in functionRow(item) }
+                } header: {
+                    HStack {
+                        Label("For \(function.name)", systemImage: "gift")
+                        Spacer()
+                        Text(items.count, format: .number).monospacedDigit()
+                    }.font(.subheadline.weight(.semibold)).textCase(nil)
+                        .foregroundStyle(ShoppingTheme.ink).padding(.vertical, 6)
+                } footer: {
+                    Text("From the function's own shopping list. Checking it off here checks it off there too.")
+                }.listRowBackground(ShoppingTheme.surface)
+            }
+        }
+    }
+
+    private func functionRow(_ item: GroceryItem) -> some View {
+        Button {
+            do { try repository.toggle(item) } catch { self.error = userFacingError(error) }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
+                    .font(.title2).foregroundStyle(item.isCompleted ? Color.green : ShoppingTheme.muted)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.name).font(.body.weight(.semibold)).strikethrough(item.isCompleted)
+                        .foregroundStyle(item.isCompleted ? ShoppingTheme.muted : ShoppingTheme.ink)
+                    if let quantity = item.quantityText, !quantity.isEmpty {
+                        Text(quantity).font(.subheadline).foregroundStyle(ShoppingTheme.muted)
+                    }
+                }
+                Spacer(minLength: 0)
+            }.frame(minHeight: 52).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityLabel("\(item.name), \(item.isCompleted ? "checked" : "not checked")")
+            .accessibilityIdentifier("shopping.function.\(item.name)")
             .entryActions(.editing(item))
     }
 

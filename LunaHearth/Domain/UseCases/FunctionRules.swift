@@ -5,6 +5,7 @@ enum FunctionKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case wedding = "Wedding"
     case engagement = "Engagement"
     case housewarming = "Housewarming"
+    case birthday = "Birthday"
     case earPiercing = "Ear-piercing"
     case comingOfAge = "Coming-of-age"
     case babyShower = "Baby shower"
@@ -24,7 +25,7 @@ enum FunctionKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .babyShower: "Valaikappu"
         case .naming: "Peyar soottu"
         case .milestoneBirthday: "Sashtiabdhapoorthi"
-        case .condolence, .other: nil
+        case .birthday, .condolence, .other: nil
         }
     }
     var symbol: String {
@@ -36,7 +37,8 @@ enum FunctionKind: String, CaseIterable, Identifiable, Codable, Sendable {
         case .comingOfAge: "sun.max"
         case .babyShower: "figure.and.child.holdinghands"
         case .naming: "textformat"
-        case .milestoneBirthday: "birthday.cake"
+        case .birthday: "birthday.cake"
+        case .milestoneBirthday: "star.circle"
         case .condolence: "leaf"
         case .other: "gift"
         }
@@ -147,6 +149,8 @@ struct FunctionDraft {
     var sharedWithFamily = false
     var shareMoi = false
     var showInCalendar = true
+    var showOnHomeLists = false
+    var countInHomeSpending = false
     var returnGiftsPlanned = ""
     var budget = ""
     var notes = ""
@@ -211,6 +215,8 @@ struct FunctionRecord: Identifiable, Equatable, Sendable {
     let returnGiftsPlanned: Int?
     let budget: Int?
     let notes: String
+    var showOnHomeLists = false
+    var countInHomeSpending = false
     /// "Wedding", or the family's own word when the kind is Other.
     var kindLabel: String { kind == .other && !customKind.isEmpty ? customKind : kind.rawValue }
 }

@@ -28,7 +28,7 @@ struct PersonalShoppingCard: View {
                     }
                     Text(member == nil ? "Set up your view" : "Open your shopping").font(.subheadline.weight(.semibold))
                 }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(ShoppingTheme.ink).background(ShoppingTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                    .foregroundStyle(ShoppingTheme.ink).background(ShoppingTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
             }.buttonStyle(.plain).accessibilityIdentifier("today.personalShopping")
         }
     }
@@ -144,7 +144,7 @@ struct PersonalShoppingView: View {
             }
         }
         .navigationTitle("For you").navigationBarTitleDisplayMode(.inline)
-        .scrollContentBackground(.hidden).background(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
+        .scrollContentBackground(.hidden).hearthGlowOff().background(ShoppingTheme.canvas).tint(ShoppingTheme.accent)
         .task(id: summaryRequested) {
             guard summaryRequested else { return }
             summarizing = true

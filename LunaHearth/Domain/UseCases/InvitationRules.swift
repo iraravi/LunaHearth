@@ -3,20 +3,40 @@ import Foundation
 /// How the invitation card is drawn. Designs are drawn in code, so every function gets its own
 /// card without bundling artwork.
 enum InviteStyle: String, CaseIterable, Identifiable, Codable, Sendable {
-    case kolam, thoranam, simple, photo
+    case kolam, thoranam, simple, photo, clean, bold
+    case paisley, lotus, diya, mandala, templeArch, marigold
+    case minimal, split, arch, confetti
     var id: String { rawValue }
     var label: String {
         switch self {
         case .kolam: "Rangoli"
         case .thoranam: "Toran"
-        case .simple: "Simple"
+        case .simple: "Classic"
         case .photo: "Photo"
+        case .paisley: "Paisley"
+        case .lotus: "Lotus"
+        case .diya: "Diya"
+        case .mandala: "Mandala"
+        case .templeArch: "Temple arch"
+        case .marigold: "Marigold"
+        case .clean: "Clean"
+        case .bold: "Bold"
+        case .minimal: "Minimal"
+        case .split: "Split"
+        case .arch: "Arch"
+        case .confetti: "Confetti"
         }
     }
+    /// Modern designs: sans-serif type, a large date and no border.
+    var isModern: Bool { Self.modern.contains(self) }
+    /// Modern designs whose details card sits on a light background with the palette as accent.
+    var usesLightCard: Bool { isModern && self != .bold }
+    static let traditional: [InviteStyle] = [.kolam, .thoranam, .simple, .paisley, .lotus, .diya, .mandala, .templeArch, .marigold]
+    static let modern: [InviteStyle] = [.clean, .bold, .minimal, .split, .arch, .confetti]
 }
 
 enum InvitePalette: String, CaseIterable, Identifiable, Codable, Sendable {
-    case maroonGold, turmericGreen, peacock, ivory
+    case maroonGold, turmericGreen, peacock, ivory, rose, royalPurple, emerald, midnight, saffron
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -24,6 +44,11 @@ enum InvitePalette: String, CaseIterable, Identifiable, Codable, Sendable {
         case .turmericGreen: "Turmeric & green"
         case .peacock: "Peacock blue"
         case .ivory: "Ivory"
+        case .rose: "Rose pink"
+        case .royalPurple: "Royal purple"
+        case .emerald: "Emerald & gold"
+        case .midnight: "Midnight & silver"
+        case .saffron: "Saffron"
         }
     }
 }

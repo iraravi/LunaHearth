@@ -186,7 +186,7 @@ import Testing
         #expect(sheet.rows.map(\.name) == ["Selvi", "=HYPERLINK(\"x\")", "Unknown"])
         #expect(sheet.rows.map(\.number) == [1, 2, 3])
         #expect(sheet.summary.hasPrefix("3 entries · ") && sheet.summary.hasSuffix("1 gift") && sheet.summary.contains("$101"))
-        #expect(sheet.fileName == "Moi 2026-11-15 Our housewarming 2026")
+        #expect(sheet.fileName == "Gifts 2026-11-15 Our housewarming 2026")
         let lines = MoiRules.csv(sheet).components(separatedBy: "\r\n")
         #expect(lines[0] == "No.,Name,Village or town,Phone,Relation,Type,Amount,Currency,Gift,Gift value,Together with,Note")
         #expect(lines[1] == "1,\"Selvi\",\"Madurai\",\"98400\",\"\",\"Received\",501,\"INR\",\"\",,\"Kumar\",\"\"")

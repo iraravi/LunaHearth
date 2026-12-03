@@ -55,6 +55,8 @@ extension LocalHouseholdRepository {
             function.moiEnabled = draft.moiEnabled
             function.sharedWithFamily = draft.sharedWithFamily
             function.shareMoi = draft.sharedWithFamily && draft.shareMoi
+            function.showOnHomeLists = draft.showOnHomeLists
+            function.countInHomeSpending = draft.countInHomeSpending
             function.returnGiftsPlanned = try FunctionRules.count(draft.returnGiftsPlanned)
             function.budgetMinorUnits = try FunctionRules.optionalAmount(draft.budget)
             function.notes = FunctionRules.clean(draft.notes)
@@ -280,7 +282,7 @@ extension LocalHouseholdRepository {
             if !wanted { entry.expenseID = nil }
             return
         }
-        let merchant = "Moi to " + (person?.name ?? function.name)
+        let merchant = "Gift to " + (person?.name ?? function.name)
         let expense = linked ?? HouseholdExpense(householdID: function.householdID, merchant: merchant, day: function.day,
                                                  amountMinorUnits: entry.amountMinorUnits, currencyCode: entry.currencyCode,
                                                  categoryRawValue: ExpenseCategory.other.rawValue)
@@ -390,7 +392,8 @@ extension FunctionRecord {
                   venue: model.venue ?? "", hosts: model.hosts ?? "", hostedByUs: model.hostedByUs,
                   currency: model.currencyCode, moiEnabled: model.moiEnabled, sharedWithFamily: model.sharedWithFamily,
                   shareMoi: model.shareMoi, returnGiftsPlanned: model.returnGiftsPlanned, budget: model.budgetMinorUnits,
-                  notes: model.notes ?? "")
+                  notes: model.notes ?? "", showOnHomeLists: model.showOnHomeLists,
+                  countInHomeSpending: model.countInHomeSpending)
     }
 }
 
@@ -443,6 +446,8 @@ extension FunctionDraft {
         sharedWithFamily = model.sharedWithFamily
         shareMoi = model.shareMoi
         showInCalendar = model.calendarEventID != nil
+        showOnHomeLists = model.showOnHomeLists
+        countInHomeSpending = model.countInHomeSpending
         returnGiftsPlanned = model.returnGiftsPlanned.map(String.init) ?? ""
         budget = model.budgetMinorUnits.map(MoiRules.plainAmount) ?? ""
         notes = model.notes ?? ""

@@ -30,11 +30,10 @@ struct FunctionSpendingView: View {
                         Text("Vendors still to be paid: \(MoiRules.moneyList(vendors.balance))").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }.functionCard(padding: 20)
-                Button { adding = true } label: {
-                    Label("Add spending", systemImage: "plus").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                }.hearthGlassButton(prominent: true).accessibilityIdentifier("spending.add")
                 if items.isEmpty {
-                    Text("Spending you add here stays with this function and out of your monthly home expenses.")
+                    Text(function?.countInHomeSpending == true
+                         ? "Spending you add here also counts in your monthly home expenses. Change it in Edit function."
+                         : "Spending you add here stays with this function and out of your monthly home expenses. To count it there, turn on Count in home expenses in Edit function.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     VStack(spacing: 0) {
@@ -51,12 +50,18 @@ struct FunctionSpendingView: View {
                             }.buttonStyle(.plain).accessibilityIdentifier("spending.\(item.merchant)")
                             if item.id != items.last?.id { Divider().padding(.leading, 16) }
                         }
-                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
                 }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
         .background(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Budget & spending").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { adding = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add spending").accessibilityIdentifier("spending.add")
+            }
+        }
         .sheet(isPresented: $adding) { ExpenseEditor(currency: function?.currency, functionID: functionID) }
         .sheet(item: $editing) { ExpenseEditor(item: $0) }
     }
@@ -81,9 +86,6 @@ struct FunctionVendorsView: View {
                         stat("Balance", summary.balance)
                     }.functionCard().accessibilityIdentifier("vendors.summary")
                 }
-                Button { adding = true } label: {
-                    Label("Add vendor", systemImage: "plus").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                }.hearthGlassButton(prominent: true).accessibilityIdentifier("vendors.add")
                 if vendors.isEmpty {
                     Text("Keep each booking's contact, the amount agreed and the advance you paid.").font(.subheadline).foregroundStyle(.secondary)
                 } else {
@@ -106,12 +108,18 @@ struct FunctionVendorsView: View {
                             }.buttonStyle(.plain).accessibilityIdentifier("vendor.\(vendor.name)")
                             if vendor.id != vendors.last?.id { Divider().padding(.leading, 56) }
                         }
-                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
                 }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
         .background(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Vendors").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { adding = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add vendor").accessibilityIdentifier("vendors.add")
+            }
+        }
         .sheet(isPresented: $adding) { VendorEditor(functionID: functionID) }
         .sheet(item: $editing) { VendorEditor(functionID: functionID, vendor: $0) }
     }
@@ -158,7 +166,7 @@ struct VendorEditor: View {
                 Section("Notes") { TextField("Notes (optional)", text: $draft.notes, axis: .vertical).lineLimit(2...5) }
                 if vendor != nil { Section { Button("Delete vendor", role: .destructive) { confirmingDelete = true } } }
             }
-            .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+            .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle(vendor == nil ? "Add vendor" : "Edit vendor").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -195,13 +203,8 @@ struct FunctionDayPlanView: View {
         let function = repository.function(functionID)
         let steps = repository.functionPlanItems.filter { $0.functionID == functionID }
         List {
-            Section {
-                Button { adding = true } label: {
-                    Label("Add a step", systemImage: "plus").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                }.hearthGlassButton(prominent: true).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-                    .accessibilityIdentifier("dayPlan.add")
-            } footer: {
-                if let minutes = function?.startMinutes { Text("Muhurtham at \(FunctionRules.timeLabel(minutes)).") }
+            if let minutes = function?.startMinutes {
+                Section { } footer: { Text("Muhurtham at \(FunctionRules.timeLabel(minutes)).") }
             }
             if steps.isEmpty {
                 Text("For example 5:30 priest arrives, 7:00 muhurtham, 12:00 lunch, 2:00 return gifts.")
@@ -226,8 +229,14 @@ struct FunctionDayPlanView: View {
                     .accessibilityIdentifier("dayPlan.\(step.title)")
             }
         }
-        .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+        .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Day plan").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { adding = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add a step").accessibilityIdentifier("dayPlan.add")
+            }
+        }
         .sheet(isPresented: $adding) { PlanItemEditor(functionID: functionID) }
         .sheet(item: $editing) { PlanItemEditor(functionID: functionID, item: $0) }
         .saveError($error)
@@ -254,7 +263,7 @@ struct PlanItemEditor: View {
                 TextField("What happens, for example muhurtham", text: $draft.title).accessibilityIdentifier("dayPlan.editor.title")
                 TextField("Note (optional)", text: $draft.notes, axis: .vertical).lineLimit(1...3)
             }
-            .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+            .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas).tint(AppTheme.accent)
             .navigationTitle(item == nil ? "Add step" : "Edit step").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

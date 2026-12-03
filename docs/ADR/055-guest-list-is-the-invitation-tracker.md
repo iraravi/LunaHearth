@@ -12,7 +12,9 @@ A guest's stage is worked out from what is stored, not stored separately: Coming
 
 The Guests screen shows To invite, Invited and Coming at the top, with filters for each stage, so "To invite" works as the visiting and calling checklist.
 
-**The card is simple.** The Invitation card screen offers three designs (Rangoli, Toran, Simple) or the family's own flyer, colours, a reply phone, and "More options" for a heading and message in any language, and menu, day plan or gift wish list. It has one button, "Send to a group", which does not change the guest list. Removed from the screen: the language choice, guest names on the card, the photo design, "Made with Nam Illam", the in-app replies switch (always on) and "picture only". Cards are drawn in English. Invitation files from early test builds that say Tamil or both still open, drawn in English.
+**The card is simple.** The Invitation card screen offers Traditional designs (Rangoli, Toran, Classic), Modern designs (Clean, Bold: a large date and plain type) or the family's own flyer, colours, a reply phone, and "More options" for a heading and message in any language, and menu, day plan or gift wish list. It has one button, "Send to a group", which does not change the guest list. Removed from the screen: the language choice, guest names on the card, the photo design, "Made with Nam Illam", the in-app replies switch (always on) and "picture only". Cards are drawn in English. Invitation files from early test builds that say Tamil or both still open, drawn in English.
+
+Old choices (the photo design, "Made with Nam Illam", replies off, guest names) are dropped when a saved card is read, so every preview matches what is sent. The function page shows a small picture of the card; tapping it opens the card.
 
 **Apple Invites.** No app can create or read Apple Invites. The card screen says that a family using Apple Invites can send its link and mark guests invited in Guests.
 

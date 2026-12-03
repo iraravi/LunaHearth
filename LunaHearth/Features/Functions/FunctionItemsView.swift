@@ -21,21 +21,22 @@ struct FunctionItemsView: View {
 
     var body: some View {
         List {
-            Section {
-                Button { editing = newDraft() } label: {
-                    Label(kind == .task ? "Add a job" : kind == .grocery ? "Add something to buy" : "Add a dish", systemImage: "plus")
-                        .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                }.hearthGlassButton(prominent: true).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-                    .accessibilityIdentifier("functionItems.add")
-            } footer: { Text(footer).font(.caption) }
+            Section { } footer: { Text(footer).font(.caption) }
             switch kind {
             case .task: tasks
             case .grocery: shopping
             default: menu
             }
         }
-        .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
+        .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { editing = newDraft() } label: { Image(systemName: "plus") }
+                    .accessibilityLabel(kind == .task ? "Add a job" : kind == .grocery ? "Add something to buy" : "Add a dish")
+                    .accessibilityIdentifier("functionItems.add")
+            }
+        }
         .sheet(item: $editing) { QuickAddView(draft: $0) }
         .confirmationDialog("Delete \(deleting?.title ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete", role: .destructive) {

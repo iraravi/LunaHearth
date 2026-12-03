@@ -28,7 +28,7 @@ struct HouseholdHelpView: View {
                         }.padding(18).accessibilityElement(children: .combine)
                         if index < topic.steps.count - 1 { Divider().padding(.horizontal, 18) }
                     }
-                }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+                }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.5)
                 if let article = HouseholdSupportArticle.all.first(where: { $0.id == topic.rawValue || (topic == .family && $0.id == "invite") || (topic == .receipts && $0.id == "receipt") }) {
                     NavigationLink { HouseholdSupportArticleView(article: article) } label: {
                         Label("Need help? Troubleshoot this feature", systemImage: "questionmark.circle")
@@ -99,7 +99,7 @@ struct HouseholdHelpCenter: View {
                         Button("Replay the introduction", systemImage: "play.rectangle") { walkthrough = true }
                             .frame(minHeight: 44).accessibilityIdentifier("help.replay")
                     }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.5)
                 }
                 if let config = publishedContent.configuration, config.expiresAt > .now,
                    let guidance = config.helpText, !guidance.isEmpty,
@@ -108,7 +108,7 @@ struct HouseholdHelpCenter: View {
                         Text("Latest guidance").font(.headline).accessibilityAddTraits(.isHeader)
                         Text(guidance).font(.body).fixedSize(horizontal: false, vertical: true)
                     }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
                         .accessibilityIdentifier("help.publishedGuidance")
                 }
                 if !topics.isEmpty {
@@ -126,7 +126,7 @@ struct HouseholdHelpCenter: View {
                                     Spacer(minLength: 0)
                                     Image(systemName: "chevron.right").font(.caption).accessibilityHidden(true)
                                 }.padding(18).frame(maxWidth: .infinity, minHeight: 100, maxHeight: .infinity, alignment: .topLeading)
-                                    .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).contentShape(Rectangle())
+                                    .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5).contentShape(Rectangle())
                             }.buttonStyle(.plain).accessibilityIdentifier("help.topic.\(topic.rawValue)")
                         }
                     }
@@ -147,7 +147,7 @@ struct HouseholdHelpCenter: View {
                                 }.buttonStyle(.plain).accessibilityIdentifier("help.article.\(article.id)")
                                 if article.id != matches.last?.id { Divider().padding(.horizontal, 16) }
                             }
-                        }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+                        }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.5)
                     }
                 }
                 if !answers.isEmpty {
@@ -163,7 +163,7 @@ struct HouseholdHelpCenter: View {
                             }.padding(.horizontal, 18).padding(.vertical, 6)
                                 .accessibilityIdentifier("help.answer.\(answer.id)")
                         }
-                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.5)
                 }
                 if topics.isEmpty && answers.isEmpty && articles.isEmpty {
                     ContentUnavailableView.search(text: search)
@@ -192,7 +192,7 @@ struct HouseholdSupportArticleView: View {
                         Text("\(index + 1). \(step.title)").font(.headline).accessibilityAddTraits(.isHeader)
                         Text(step.detail).font(.body).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                     }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
                 }
                 if article.category == .legal {
                     NavigationLink("Read the privacy policy") { PrivacyPolicyView() }.frame(minHeight: 44)

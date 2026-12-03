@@ -26,10 +26,6 @@ struct FunctionGuestsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard(summary)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { addButtons }
-                    VStack(spacing: 12) { addButtons }
-                }
                 filterChips(guests)
                 if shown.isEmpty {
                     Text(emptyText(guests.isEmpty)).font(.subheadline).foregroundStyle(.secondary)
@@ -40,12 +36,20 @@ struct FunctionGuestsView: View {
                             row(guest, person: people[guest.contactID])
                             if guest.id != shown.last?.id { Divider().padding(.leading, 16) }
                         }
-                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
                 }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
         .background(AppTheme.canvas).tint(AppTheme.accent)
         .navigationTitle("Guests").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button { pickingContacts = true } label: { Image(systemName: "person.crop.circle.badge.plus") }
+                    .accessibilityLabel("Add from Contacts").accessibilityIdentifier("guests.fromContacts")
+                Button { adding = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add guest").accessibilityIdentifier("guests.add")
+            }
+        }
         .searchable(text: $search, prompt: "Name, village or phone")
         .sheet(isPresented: $adding) { GuestEditor(functionID: functionID) }
         .sheet(item: $editing) { GuestEditor(functionID: functionID, guest: $0) }
@@ -105,15 +109,6 @@ struct FunctionGuestsView: View {
         }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private var addButtons: some View {
-        Button { adding = true } label: {
-            Label("Add guest", systemImage: "person.badge.plus").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-        }.hearthGlassButton(prominent: true).accessibilityIdentifier("guests.add")
-        Button { pickingContacts = true } label: {
-            Label("From Contacts", systemImage: "person.crop.circle.badge.plus").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-        }.hearthGlassButton().accessibilityIdentifier("guests.fromContacts")
-    }
-
     private func filterChips(_ guests: [GuestRecord]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -147,12 +142,7 @@ struct FunctionGuestsView: View {
                         Text(detail.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("guest.\(name)")
-                if guest.stage == .toInvite {
-                    Button { asking = guest } label: {
-                        Label("Invite", systemImage: "envelope.open").font(.subheadline.weight(.semibold)).padding(.horizontal, 4).frame(minHeight: 44)
-                    }.hearthGlassButton(prominent: true).disabled(personalGuest != nil)
-                        .accessibilityLabel("Invite \(name)").accessibilityIdentifier("guest.inviteButton.\(name)")
-                } else if let note = inviteNote(guest, replied: model?.repliedAt) {
+                if let note = inviteNote(guest, replied: model?.repliedAt) {
                     Label(note.text, systemImage: note.symbol).font(.caption.weight(.medium)).foregroundStyle(AppTheme.accent)
                         .accessibilityIdentifier("guest.invite.\(name)")
                 }
@@ -175,6 +165,14 @@ struct FunctionGuestsView: View {
                     .background(guest.stage == .coming ? AppTheme.accent.opacity(0.18) : AppTheme.secondarySurface, in: Capsule())
                     .frame(minHeight: 44)
             }.accessibilityLabel("\(guest.stage.label). Change").accessibilityIdentifier("guest.status.\(name)")
+            if guest.stage == .toInvite {
+                Button { asking = guest } label: {
+                    Image(systemName: "envelope").font(.body.weight(.semibold)).foregroundStyle(.white)
+                        .frame(width: 32, height: 32).background(AppTheme.accent, in: Circle())
+                        .frame(minWidth: 44, minHeight: 44)
+                }.buttonStyle(.plain).disabled(personalGuest != nil)
+                    .accessibilityLabel("Invite \(name)").accessibilityIdentifier("guest.inviteButton.\(name)")
+            }
             Button { run { try repository.setReturnGift(guest.id, given: !guest.returnGiftGiven) } } label: {
                 Image(systemName: guest.returnGiftGiven ? "bag.fill" : "bag").frame(width: 32, height: 32)
             }.hearthIconButton()
@@ -290,7 +288,7 @@ struct GuestEditor: View {
                     guard let guest else { return }
                     do { try repository.deleteGuest(guest.id); dismiss() } catch { self.error = userFacingError(error) }
                 }
-            } message: { Text("Their moi entries stay.") }
+            } message: { Text("Their gift entries stay.") }
             .onAppear {
                 guard !loaded else { return }
                 loaded = true

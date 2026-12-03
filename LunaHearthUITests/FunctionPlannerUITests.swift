@@ -13,9 +13,9 @@ final class FunctionPlannerUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--ui-testing-functions", "--dark"]
         app.launch()
-        XCTAssertTrue(app.buttons["More"].firstMatch.waitForExistence(timeout: 15))
-        app.buttons["More"].firstMatch.tap()
-        tap("more.functions", app: app)
+        XCTAssertTrue(app.buttons["Home"].firstMatch.waitForExistence(timeout: 15))
+        app.buttons["Home"].firstMatch.tap()
+        tap("home.functions", app: app)
 
         XCTAssertTrue(element("function.Priya's wedding", app: app).waitForExistence(timeout: 5))
         XCTAssertTrue(element("moi.upcoming.Murugan", app: app).exists, "Murugan's function shows under Moi")
@@ -116,8 +116,8 @@ final class FunctionPlannerUITests: XCTestCase {
         capture("Invitation-Reply", app: app)
         app.buttons["Done"].firstMatch.tap()
 
-        app.buttons["More"].firstMatch.tap()
-        tap("more.functions", app: app)
+        app.buttons["Home"].firstMatch.tap()
+        tap("home.functions", app: app)
         tap("function.Kumar's housewarming", app: app)
         XCTAssertTrue(reveal("function.receivedInvitation", app: app), "The card stays with the saved function")
         goBack(app)
@@ -128,7 +128,11 @@ final class FunctionPlannerUITests: XCTestCase {
         XCTAssertTrue(element("invite.card", app: app).waitForExistence(timeout: 5))
         XCTAssertFalse(element("invite.detailsPreview", app: app).exists, "Nothing extra is shown until it is turned on")
         tap("invite.design.thoranam", app: app)
+        app.buttons["Modern"].firstMatch.tap()
+        XCTAssertTrue(element("invite.design.bold", app: app).waitForExistence(timeout: 5), "Modern designs sit beside traditional ones")
+        tap("invite.design.bold", app: app)
         tap("invite.palette.peacock", app: app)
+        capture("Invitation-Modern", app: app)
         let more = app.buttons["More options"].firstMatch
         for _ in 0..<6 where !more.isHittable { app.swipeUp(velocity: .slow) }
         more.tap()

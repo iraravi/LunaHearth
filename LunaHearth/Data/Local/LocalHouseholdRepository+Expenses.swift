@@ -5,6 +5,7 @@ extension LocalHouseholdRepository {
     var expenseReportItems: [ExpenseReportItem] {
         expenses.map { ExpenseReportItem(id: $0.id, merchant: $0.merchant, day: $0.day, amount: $0.amountMinorUnits,
             currency: $0.currencyCode, category: ExpenseCategory(rawValue: $0.categoryRawValue) ?? .other, isRefund: $0.isRefund, notes: $0.notes ?? "") }
+            + homeSpendingFromFunctions
     }
     @discardableResult func saveExpense(_ draft: ExpenseDraft, editing id: UUID? = nil, purchaseID: UUID? = nil) throws -> UUID {
         guard let home = household?.id else { throw HouseholdValidation.invalidReference }

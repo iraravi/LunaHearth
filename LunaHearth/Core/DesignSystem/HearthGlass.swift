@@ -20,7 +20,11 @@ private struct HearthGlassButton: ViewModifier {
     var prominent: Bool
     var glassInLight: Bool
 
-    @ViewBuilder func body(content: Content) -> some View {
+    func body(content: Content) -> some View {
+        styled(content).hearthGlow(prominent ? 0.8 : 0)
+    }
+
+    @ViewBuilder private func styled(_ content: Content) -> some View {
         if colorScheme == .dark {
             content.buttonStyle(HearthOpaqueButtonStyle(prominent: prominent))
         } else if #available(iOS 26, *), glassInLight, !reduceTransparency, contrast != .increased {
@@ -120,5 +124,27 @@ extension View {
 
     func hearthNavigationMaterial(_ fallback: Color, for placement: ToolbarPlacement) -> some View {
         modifier(HearthNavigationMaterial(fallback: fallback, placement: placement))
+    }
+}
+
+/// A small icon tile with a short word under it, used in place of wide buttons.
+struct HearthActionTile: View {
+    let title: String
+    let symbol: String
+    var prominent = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.title3.weight(.medium)).frame(height: 24)
+                Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(prominent ? Color.white : AppTheme.accent)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(prominent ? AppTheme.accent : AppTheme.accent.opacity(0.1),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }.buttonStyle(CardPressStyle())
     }
 }

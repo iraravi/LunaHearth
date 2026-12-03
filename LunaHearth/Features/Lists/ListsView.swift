@@ -110,6 +110,15 @@ private struct HouseholdPlanningListView: View {
                         .accessibilityAddTraits(.isHeader).accessibilityIdentifier("tasks.group.\(urgency.title)")
                     ForEach(group) { TaskRow(task: $0) }
                 }
+                ForEach(repository.functionsOnHomeLists) { function in
+                    let jobs = repository.homeListTasks(for: function).filter { showCompleted || !$0.isCompleted }
+                    if !jobs.isEmpty {
+                        Label("For \(function.name)", systemImage: "gift").font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("tasks.function.\(function.name)")
+                        ForEach(jobs) { TaskRow(task: $0) }
+                    }
+                }
             } else {
                 DatePicker("Day", selection: $selectedDay, displayedComponents: .date)
                 let meals = repository.meals(on: selectedDay)

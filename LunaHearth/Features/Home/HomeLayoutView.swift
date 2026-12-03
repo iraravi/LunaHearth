@@ -36,7 +36,7 @@ struct HomeLayoutView: View {
                         Text("Choose a room below or add a new one.\nYour layout takes shape as you go.")
                             .font(.subheadline).foregroundStyle(AppTheme.muted).multilineTextAlignment(.center)
                     }.frame(maxWidth: .infinity).padding(.vertical, 44)
-                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
                 } else {
                     if is3D {
                         OrbitingHomePreview(rooms: planned, angle: $angle, elevation: $elevation).frame(height: 240)
@@ -66,7 +66,7 @@ struct HomeLayoutView: View {
                 Button { editing = RoomLayoutSelection(roomID: nil) } label: {
                     HStack { Image(systemName: "plus"); Text("Add a room"); Spacer(); Image(systemName: "arrow.right") }
                         .font(.headline).padding(20).foregroundStyle(AppTheme.canvas)
-                        .background(AppTheme.ink, in: RoundedRectangle(cornerRadius: 16))
+                        .background(AppTheme.ink, in: RoundedRectangle(cornerRadius: 16)).hearthGlow(0.5)
                 }.accessibilityIdentifier("layout.addRoom")
                 if !rooms.isEmpty {
                     Text("Rooms on this floor").font(AppTheme.sectionTitle)
@@ -87,7 +87,7 @@ struct HomeLayoutView: View {
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").foregroundStyle(AppTheme.muted)
-                            }.padding(16).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                            }.padding(16).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16)).hearthGlow(0.5)
                         }.buttonStyle(.plain).accessibilityIdentifier("layout.room.\(room.id)")
                     }
                 }

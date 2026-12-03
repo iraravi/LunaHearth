@@ -33,7 +33,7 @@ struct TodayLivingHome: View {
                     Spacer()
                     Image(systemName: "arrow.right")
                 }.padding(18).foregroundStyle(TodayTheme.canvas)
-                    .background(TodayTheme.ink, in: RoundedRectangle(cornerRadius: 20))
+                    .background(TodayTheme.ink, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.5)
             }.buttonStyle(.plain).accessibilityIdentifier("today.enterHome")
 
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))) {
@@ -128,7 +128,7 @@ struct TodayLivingHome: View {
             VStack(alignment: .leading, spacing: 5) { preview() }.frame(minHeight: expanded ? 44 : 32, alignment: .topLeading)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(TodayTheme.surface, in: RoundedRectangle(cornerRadius: 22))
+        .background(TodayTheme.surface, in: RoundedRectangle(cornerRadius: 22)).hearthGlow(0.5)
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(TodayTheme.ink.opacity(0.06), lineWidth: 1))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title), \(count == 0 ? detail : "\(count) \(detail)")")

@@ -21,6 +21,9 @@ struct HomeWorkspaceDashboard: View {
                         NavigationLink { PlanningListView(kind: .task) } label: {
                             card("Reminders", detail: "\(repository.tasks.filter { !$0.isCompleted }.count) open tasks", symbol: "checklist", color: AppTheme.slate)
                         }.accessibilityIdentifier("home.tasks")
+                        NavigationLink { FunctionsView() } label: {
+                            card("Functions", detail: HomeFunctionsSummary.detail(repository), symbol: "gift", color: AppTheme.clay)
+                        }.accessibilityIdentifier("home.functions")
                         Button { scanning = true } label: {
                             card("Scan receipt", detail: "Review spending & pantry items", symbol: "receipt", color: AppTheme.plum)
                         }.accessibilityIdentifier("home.workspace.scan")
@@ -40,7 +43,8 @@ struct HomeWorkspaceDashboard: View {
                             Label("Try the connected demo", systemImage: "play.rectangle").frame(minHeight: 44)
                         }.accessibilityIdentifier("home.connectedDemo")
                     }.padding(.bottom, 24)
-                }.frame(width: max(270, min(380, geometry.size.width * 0.38)))
+                }.scrollClipDisabled()
+                .frame(width: max(270, min(380, geometry.size.width * 0.38)))
                     .accessibilityIdentifier("home.workspace.actions")
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
@@ -56,7 +60,7 @@ struct HomeWorkspaceDashboard: View {
                         Text("Use the actions alongside to check your pantry, plan meals, scan receipts or review your household spending.")
                             .font(.body).foregroundStyle(.secondary)
                     }.padding(.bottom, 24)
-                }.frame(maxWidth: .infinity).accessibilityIdentifier("home.workspace.scene")
+                }.scrollClipDisabled().frame(maxWidth: .infinity).accessibilityIdentifier("home.workspace.scene")
             }.padding(.horizontal, 24).padding(.top, 16)
         }.accessibilityIdentifier("home.workspace")
     }
@@ -71,6 +75,6 @@ struct HomeWorkspaceDashboard: View {
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
         }.padding(18).frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
-            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20)).contentShape(Rectangle())
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.3).contentShape(Rectangle())
     }
 }

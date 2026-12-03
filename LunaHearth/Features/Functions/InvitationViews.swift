@@ -57,11 +57,19 @@ struct InvitationDesignerView: View {
         Form {
             if !wide { Section { preview.frame(maxWidth: .infinity) }.listRowBackground(Color.clear) }
             Section {
-                HStack(spacing: 8) {
-                    designTile("Rangoli", selected: !draft.usesOwnFlyer && draft.style == .kolam, id: "kolam") { draft.usesOwnFlyer = false; draft.style = .kolam }
-                    designTile("Toran", selected: !draft.usesOwnFlyer && draft.style == .thoranam, id: "thoranam") { draft.usesOwnFlyer = false; draft.style = .thoranam }
-                    designTile("Simple", selected: !draft.usesOwnFlyer && draft.style == .simple, id: "simple") { draft.usesOwnFlyer = false; draft.style = .simple }
-                    designTile("Your flyer", selected: draft.usesOwnFlyer, id: "flyer") { draft.usesOwnFlyer = true }
+                Picker("Look", selection: look) {
+                    Text("Traditional").tag(CardLook.traditional)
+                    Text("Modern").tag(CardLook.modern)
+                    Text("Own flyer").tag(CardLook.flyer)
+                }.pickerStyle(.segmented).accessibilityIdentifier("invite.look")
+                if !draft.usesOwnFlyer {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 12) {
+                            ForEach(draft.style.isModern ? InviteStyle.modern : InviteStyle.traditional) { style in
+                                designTile(style, selected: draft.style == style) { draft.style = style }
+                            }
+                        }.padding(.vertical, 4)
+                    }.scrollIndicators(.hidden).listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 0))
                 }
                 if draft.usesOwnFlyer {
                     PhotosPicker(selection: $photoItem, matching: .images) {
@@ -88,7 +96,7 @@ struct InvitationDesignerView: View {
                     extras
                 }
             } footer: {
-                Text("Menu, day plan and gift wish list stay off the card unless you turn them on. Moi, spending and phone numbers are never included.")
+                Text("Menu, day plan and gift wish list stay off the card unless you turn them on. Gifts, spending and phone numbers are never included.")
             }
             Section {
                 Button { send() } label: {
@@ -100,24 +108,60 @@ struct InvitationDesignerView: View {
                     .accessibilityIdentifier("invite.privacy")
             }
         }
-        .scrollContentBackground(.hidden)
+        .scrollContentBackground(.hidden).hearthGlowOff()
         .scrollDismissesKeyboard(.interactively)
         .disabled(!loaded)
     }
 
-    private func designTile(_ title: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.subheadline.weight(selected ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(selected ? AppTheme.accent.opacity(0.18) : AppTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? AppTheme.accent : .clear, lineWidth: 2))
-        }.buttonStyle(.plain).foregroundStyle(selected ? AppTheme.accent : AppTheme.ink)
+    private enum CardLook: Hashable { case traditional, modern, flyer }
+
+    private var look: Binding<CardLook> {
+        Binding {
+            draft.usesOwnFlyer ? .flyer : (draft.style.isModern ? .modern : .traditional)
+        } set: { look in
+            switch look {
+            case .flyer: draft.usesOwnFlyer = true
+            case .traditional: draft.usesOwnFlyer = false; if draft.style.isModern { draft.style = .kolam }
+            case .modern: draft.usesOwnFlyer = false; if !draft.style.isModern { draft.style = .clean }
+            }
+        }
+    }
+
+    /// A small picture of the card in this design, with the family's own words and colours.
+    private func designTile(_ style: InviteStyle, selected: Bool, action: @escaping () -> Void) -> some View {
+        let scale: CGFloat = 0.24
+        var sample = draft
+        sample.style = style
+        return Button(action: action) {
+            VStack(spacing: 6) {
+                Group {
+                    if let payload = repository.invitationPayload(for: functionID, draft: sample, flyer: nil) {
+                        InvitationCardView(payload: payload)
+                            .scaleEffect(scale, anchor: .topLeading)
+                            .frame(width: InvitationCardView.size.width * scale, height: InvitationCardView.size.height * scale, alignment: .topLeading)
+                    } else {
+                        Color.clear
+                    }
+                }
+                .frame(width: InvitationCardView.size.width * scale, height: InvitationCardView.size.height * scale)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(selected ? AppTheme.accent : AppTheme.ink.opacity(0.12), lineWidth: selected ? 3 : 1))
+                .allowsHitTesting(false)
+                Text(style.label).font(.caption.weight(selected ? .semibold : .regular)).lineLimit(1)
+                    .foregroundStyle(selected ? AppTheme.accent : AppTheme.ink)
+            }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityLabel("\(style.label) design")
             .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityIdentifier("invite.design.\(id)")
+            .accessibilityIdentifier("invite.design.\(style.rawValue)")
     }
 
     private var paletteRow: some View {
-        HStack(spacing: 14) {
+        ScrollView(.horizontal) { paletteChips }.scrollIndicators(.hidden)
+    }
+
+    private var paletteChips: some View {
+        HStack(spacing: 10) {
             ForEach(InvitePalette.allCases) { palette in
                 let colors = InvitationColors(palette)
                 Button { draft.palette = palette } label: {
@@ -172,10 +216,6 @@ struct InvitationDesignerView: View {
     private func load() async {
         guard !loaded else { return }
         draft = repository.invitationDraft(for: functionID)
-        // Choices earlier builds offered that the simpler card no longer has.
-        draft.language = .english; draft.showsAppNote = false; draft.repliesInApp = true
-        draft.sections.remove(.guests)
-        if draft.style == .photo { draft.style = .simple }
         if let home = repository.household?.id { flyer = try? await files.flyer(home: home, function: functionID) }
         loaded = true
     }
@@ -348,7 +388,7 @@ struct FunctionWishListView: View {
                 } header: { Text("\(wishes.count) \(wishes.count == 1 ? "gift" : "gifts")") }
             }
         }
-        .scrollContentBackground(.hidden).background(AppTheme.canvas)
+        .scrollContentBackground(.hidden).hearthGlowOff().background(AppTheme.canvas)
         .navigationTitle("Gift wish list")
         .sheet(item: $editing) { WishEditor(wish: $0, functionID: functionID) }
         .alert("Couldn’t save", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -472,7 +512,7 @@ struct ReceivedInvitationView: View {
                     Label("Save to my functions", systemImage: "calendar.badge.plus").font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }.hearthGlassButton(prominent: true).accessibilityIdentifier("received.save")
-                Text("Adds it to Functions and Calendar on this iPhone, so you can write the moi you give. Nothing is sent back.")
+                Text("Adds it to Functions and Calendar on this iPhone, so you can write the gifts you give. Nothing is sent back.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }.functionCard(padding: 18)

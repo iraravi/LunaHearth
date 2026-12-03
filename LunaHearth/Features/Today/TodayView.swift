@@ -57,7 +57,7 @@ struct TodayView: View {
                         if !wide { livingHome(dueTasks: dueTasks, expanded: false) }
                     }.padding(.bottom, 8)
                 }
-                .scrollDisabled(!wide)
+                .scrollDisabled(!wide).scrollClipDisabled()
                 .fixedSize(horizontal: false, vertical: !wide)
                 .frame(maxWidth: wide ? 360 : .infinity)
                 .frame(height: wide ? max(0, height - 40) : nil)
@@ -82,7 +82,7 @@ struct TodayView: View {
                                 overviewLink("Shopping", detail: "\(attention.shopping.count) needed now", symbol: "basket", section: .shopping)
                                 Divider()
                                 overviewLink("Meals", detail: "\(repository.meals(on: now).count) planned today", symbol: "fork.knife", section: .meals)
-                            }.padding(.horizontal, 18).background(TodayTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                            }.padding(.horizontal, 18).background(TodayTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
                         case .shopping:
                             TodayPriorities(now: now, wide: false, selection: $priority)
                         case .meals:
@@ -91,7 +91,7 @@ struct TodayView: View {
                         if !wide { TodayBriefCard(facts: facts, family: family) }
                     }.padding(.bottom, 24)
                 }
-                .scrollDisabled(!wide)
+                .scrollDisabled(!wide).scrollClipDisabled()
                 .fixedSize(horizontal: false, vertical: !wide)
                 .frame(maxWidth: .infinity)
                 .frame(height: wide ? max(0, height - 40) : nil)

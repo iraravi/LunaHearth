@@ -13,6 +13,7 @@ struct FunctionDetailView: View {
     @State private var addingGuest = false
     @State private var addingTask: EntryDraft?
     @State private var addingSpending = false
+    @State private var planning = false
     @State private var inviting = false
     @State private var received: InvitationPayload?
     @State private var showingReceived: ReceivedInvitation?
@@ -39,6 +40,7 @@ struct FunctionDetailView: View {
                         VStack(alignment: .leading, spacing: 16) {
                             header(function, model: model)
                             quickActions(function)
+                            aiBanner(function)
                             readiness(function)
                             notes(function)
                         }.frame(maxWidth: .infinity)
@@ -48,6 +50,7 @@ struct FunctionDetailView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         header(function, model: model)
                         quickActions(function)
+                        aiBanner(function)
                         readiness(function)
                         parts(function)
                         notes(function)
@@ -68,6 +71,7 @@ struct FunctionDetailView: View {
         .sheet(isPresented: $addingGuest) { GuestEditor(functionID: function.id) }
         .sheet(item: $addingTask) { QuickAddView(draft: $0) }
         .sheet(isPresented: $addingSpending) { ExpenseEditor(currency: function.currency, functionID: function.id) }
+        .sheet(isPresented: $planning) { FunctionPlannerView(functionID: function.id).presentationSizing(.page) }
         .sheet(isPresented: $inviting) { InvitationDesignerView(functionID: function.id).presentationSizing(.page) }
         .sheet(item: $showingReceived) { ReceivedInvitationView(payload: $0.payload).presentationSizing(.page) }
         .task(id: model.receivedInvitationID) {
@@ -82,28 +86,67 @@ struct FunctionDetailView: View {
 
     /// The jobs people reach for most on the day, one tap away.
     private func quickActions(_ function: FunctionRecord) -> some View {
-        let columns = [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 140), spacing: 10)]
-        return LazyVGrid(columns: columns, spacing: 10) {
+        let columns = [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 140 : 58), spacing: 8)]
+        return LazyVGrid(columns: columns, spacing: 8) {
             if function.moiEnabled && !moiHidden {
-                quickAction(function.hostedByUs ? "Write moi" : "Moi given", symbol: "square.and.pencil", id: "function.quick.moi", prominent: true) { writingMoi = true }
+                quickAction("Gift", symbol: "square.and.pencil", id: "function.quick.moi", prominent: true,
+                            spoken: function.hostedByUs ? "Write a gift received" : "Write a gift given") { writingMoi = true }
             }
             if function.hostedByUs {
-                quickAction("Add guest", symbol: "person.badge.plus", id: "function.quick.guest") { addingGuest = true }
-                quickAction("Add job", symbol: "checklist", id: "function.quick.task") {
+                quickAction("Guest", symbol: "person.badge.plus", id: "function.quick.guest") { addingGuest = true }
+                quickAction("Job", symbol: "checklist", id: "function.quick.task") {
                     var draft = EntryDraft(kind: .task, date: FunctionRules.date(day: function.day, minutes: nil) ?? .now)
                     draft.functionID = function.id
                     addingTask = draft
                 }
             }
-            quickAction("Add spending", symbol: "banknote", id: "function.quick.spending") { addingSpending = true }
+            quickAction("Spend", symbol: "banknote", id: "function.quick.spending", spoken: "Add spending") { addingSpending = true }
+            if function.hostedByUs {
+                quickAction("Plan", symbol: "sparkles", id: "function.quick.plan", spoken: "Plan with AI") { planning = true }
+            }
         }
     }
 
-    private func quickAction(_ title: String, symbol: String, id: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+    /// A small tile: icon over a one-word caption, so four fit in a row on any phone.
+    private func quickAction(_ title: String, symbol: String, id: String, prominent: Bool = false, spoken: String? = nil,
+                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }.hearthGlassButton(prominent: prominent).accessibilityIdentifier(id)
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.title3.weight(.medium)).frame(height: 24)
+                Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(prominent ? Color.white : AppTheme.accent)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(prominent ? AppTheme.accent : AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .hearthGlow(prominent ? 1 : 0)
+        }.buttonStyle(CardPressStyle())
+            .accessibilityLabel(spoken ?? (title == "Gifts" ? "Write a gift" : "Add \(title.lowercased())"))
+            .accessibilityIdentifier(id)
+    }
+
+    /// Points new hosts to the AI planner; tucks away once the checklist has a few jobs.
+    @ViewBuilder private func aiBanner(_ function: FunctionRecord) -> some View {
+        let jobs = repository.functionTasks.filter { $0.functionID == function.id }.count
+        if function.hostedByUs && jobs < 5 {
+            Button { planning = true } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "sparkles").font(.title2.weight(.semibold)).foregroundStyle(.white)
+                        .frame(width: 48, height: 48).background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Plan with AI").font(.headline).foregroundStyle(.white)
+                        Text("Answer 3 quick questions. Get jobs, a day plan, a menu and shopping.")
+                            .font(.subheadline).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.right").font(.headline).foregroundStyle(.white).accessibilityHidden(true)
+                }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(LinearGradient(colors: [AppTheme.accent, AppTheme.plum], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .hearthGlow(0.5).contentShape(RoundedRectangle(cornerRadius: 20))
+            }.buttonStyle(CardPressStyle()).accessibilityIdentifier("function.planWithAI")
+        }
     }
 
     @ViewBuilder private func readiness(_ function: FunctionRecord) -> some View {
@@ -144,7 +187,7 @@ struct FunctionDetailView: View {
                         FunctionLinkRow(title: "Invitation", detail: received.hosts.map { "From \($0)" } ?? "The card the hosts sent",
                                         symbol: "envelope.open")
                     }.buttonStyle(.plain)
-                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
                         .accessibilityIdentifier("function.receivedInvitation")
                 }
                 if function.moiEnabled { moiLink(function) }
@@ -163,33 +206,73 @@ struct FunctionDetailView: View {
                                             symbol: "person.crop.rectangle.stack")
                         }.buttonStyle(.plain).accessibilityIdentifier("function.vendors")
                     }
-                }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
     }
 
     private func header(_ function: FunctionRecord, model: FamilyFunction) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            if !typeSize.isAccessibilitySize { FeatureIllustration(symbol: function.kind.symbol, size: 52) }
-            VStack(alignment: .leading, spacing: 5) {
-                Text([function.kindLabel, function.kind == .other ? nil : function.kind.localName].compactMap { $0 }.joined(separator: " · "))
-                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                Label(FunctionRules.whenLabel(function), systemImage: "clock").font(.subheadline)
-                    .accessibilityIdentifier("function.when")
-                if let countdown = FunctionRules.countdown(day: function.day, today: HouseholdDay(.now).key) {
-                    Text(countdown).font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.accent)
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(AppTheme.accent.opacity(0.15), in: Capsule())
-                        .accessibilityIdentifier("function.countdown")
+        let card = cardPicture(function)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label([function.kindLabel, function.kind == .other ? nil : function.kind.localName].compactMap { $0 }.joined(separator: " · "),
+                          systemImage: function.kind.symbol)
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.accent)
+                    if let countdown = FunctionRules.countdown(day: function.day, today: HouseholdDay(.now).key) {
+                        Text(countdown).font(.title3.weight(.bold)).foregroundStyle(AppTheme.ink)
+                            .accessibilityIdentifier("function.countdown")
+                    }
+                    infoLine(FunctionRules.whenLabel(function), symbol: "clock").accessibilityIdentifier("function.when")
+                    if !function.venue.isEmpty { infoLine(function.venue, symbol: "mappin.and.ellipse") }
+                    if !function.hosts.isEmpty { infoLine("Hosted by \(function.hosts)", symbol: "person.2") }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                if let card, !typeSize.isAccessibilitySize {
+                    Button {
+                        if function.hostedByUs { inviting = true } else if let received { showingReceived = ReceivedInvitation(payload: received) }
+                    } label: {
+                        InvitationCardView(payload: card)
+                            .scaleEffect(Self.thumbnailScale, anchor: .topLeading)
+                            .frame(width: InvitationCardView.size.width * Self.thumbnailScale,
+                                   height: InvitationCardView.size.height * Self.thumbnailScale, alignment: .topLeading)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .hearthGlow()
+                            .rotationEffect(.degrees(3))
+                    }.buttonStyle(CardPressStyle())
+                        .accessibilityLabel(function.hostedByUs ? "Invitation card. Change or send it" : "The invitation the hosts sent")
+                        .accessibilityIdentifier("function.cardPicture")
                 }
-                if !function.venue.isEmpty { Label(function.venue, systemImage: "mappin.and.ellipse").font(.subheadline) }
-                if !function.hosts.isEmpty { Label("Hosted by \(function.hosts)", systemImage: "person.2").font(.subheadline) }
-                HStack(spacing: 10) {
-                    Text(function.hostedByUs ? "We host" : "We attend")
-                    if model.calendarEventID != nil { Label("In Calendar", systemImage: "calendar") }
-                    Label(function.sharedWithFamily ? (function.shareMoi ? "Shared with moi" : "Shared, moi private") : "Only on this phone",
-                          systemImage: function.sharedWithFamily ? "person.2" : "lock")
-                }.font(.caption.weight(.semibold)).foregroundStyle(AppTheme.accent)
             }
-        }.functionCard(padding: 20)
+            ChipFlow(spacing: 8) {
+                chip(function.hostedByUs ? "Hosting" : "Attending", symbol: function.hostedByUs ? "house" : "figure.walk")
+                if model.calendarEventID != nil { chip("In Calendar", symbol: "calendar") }
+                chip(function.sharedWithFamily ? (function.shareMoi ? "Shared" : "Shared · gifts private") : "Private",
+                     symbol: function.sharedWithFamily ? "person.2" : "lock")
+            }
+        }.functionCard(padding: 20).hearthGlow(0.6)
+    }
+
+    private static let thumbnailScale: CGFloat = 0.27
+
+    /// The card shown at the top: ours as designed, or the one the hosts sent.
+    private func cardPicture(_ function: FunctionRecord) -> InvitationPayload? {
+        if function.hostedByUs {
+            return repository.invitationPayload(for: function.id, draft: repository.invitationDraft(for: function.id), flyer: nil)
+        }
+        return received.flatMap { $0.ownFlyer ? nil : $0 }
+    }
+
+    private func infoLine(_ text: String, symbol: String) -> some View {
+        Label {
+            Text(text).lineLimit(2)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(AppTheme.accent).frame(width: 20)
+        }.font(.subheadline)
+    }
+
+    private func chip(_ text: String, symbol: String) -> some View {
+        Label(text, systemImage: symbol).labelStyle(.titleAndIcon).lineLimit(1).fixedSize()
+            .font(.caption.weight(.semibold)).foregroundStyle(AppTheme.accent)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(AppTheme.accent.opacity(0.12), in: Capsule())
     }
 
     private func plan(_ function: FunctionRecord) -> some View {
@@ -216,7 +299,7 @@ struct FunctionDetailView: View {
             }.buttonStyle(.plain).accessibilityIdentifier("function.tasks")
             Divider().padding(.leading, 60)
             NavigationLink { FunctionItemsView(functionID: function.id, kind: .grocery) } label: {
-                FunctionLinkRow(title: "Shopping", detail: shopping.isEmpty ? "Kept apart from home shopping" : "\(shopping.filter { !$0.isCompleted }.count) to buy", symbol: "basket")
+                FunctionLinkRow(title: "Shopping", detail: shopping.isEmpty ? (function.showOnHomeLists ? "Also shows on home shopping" : "Kept apart from home shopping") : "\(shopping.filter { !$0.isCompleted }.count) to buy" + (function.showOnHomeLists ? " · also on home list" : ""), symbol: "basket")
             }.buttonStyle(.plain).accessibilityIdentifier("function.shopping")
             Divider().padding(.leading, 60)
             NavigationLink { FunctionItemsView(functionID: function.id, kind: .meal) } label: {
@@ -230,20 +313,20 @@ struct FunctionDetailView: View {
             NavigationLink { FunctionWishListView(functionID: function.id) } label: {
                 FunctionLinkRow(title: "Gift wish list", detail: wishes.isEmpty ? "Gifts you would like, shared only if you choose" : "\(wishes.count) \(wishes.count == 1 ? "gift" : "gifts")", symbol: "gift")
             }.buttonStyle(.plain).accessibilityIdentifier("function.wishes")
-        }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+        }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
     }
 
     private func moiLink(_ function: FunctionRecord) -> some View {
         NavigationLink { MoiRegisterView(functionID: function.id) } label: {
-            FunctionLinkRow(title: function.hostedByUs ? "Moi received" : "Moi given", detail: moiDetail(function), symbol: "square.and.pencil")
+            FunctionLinkRow(title: function.hostedByUs ? "Gifts received" : "Gifts given", detail: moiDetail(function), symbol: "square.and.pencil")
         }.buttonStyle(.plain)
-            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
             .accessibilityIdentifier("function.moi")
     }
 
     private func moiDetail(_ function: FunctionRecord) -> String {
         let summary = MoiRules.summary(repository.moiEntryRecords.filter { $0.functionID == function.id })
-        guard summary.count > 0 else { return function.hostedByUs ? "Write each moi as it comes in" : "Write what you gave" }
+        guard summary.count > 0 else { return function.hostedByUs ? "Write each gift as it comes in" : "Write what you gave" }
         let count = "\(summary.count) \(summary.count == 1 ? "entry" : "entries")"
         // Amounts stay off this screen while the lock is on.
         if moiHidden { return count }
@@ -305,7 +388,7 @@ struct FunctionEditor: View {
                     Text("The Calendar entry follows your Calendar sharing, like any other appointment.")
                 }
                 Section {
-                    Toggle("Moi register", isOn: $draft.moiEnabled).accessibilityIdentifier("function.editor.moi")
+                    Toggle("Gift book", isOn: $draft.moiEnabled).accessibilityIdentifier("function.editor.moi")
                     Picker("Currency", selection: $draft.currency) {
                         ForEach(ExpenseRules.currencies, id: \.self) { Text($0).tag($0) }
                     }.accessibilityIdentifier("function.editor.currency")
@@ -315,11 +398,23 @@ struct FunctionEditor: View {
                         TextField("Return gifts planned (optional)", text: $draft.returnGiftsPlanned).keyboardType(.numberPad)
                             .accessibilityIdentifier("function.editor.returnGifts")
                     }
-                } header: { Text("Moi and money") }
+                } header: { Text("Gifts and money") }
+                Section {
+                    if draft.hostedByUs {
+                        Toggle("Show on home lists", isOn: $draft.showOnHomeLists)
+                            .accessibilityIdentifier("function.editor.homeLists")
+                    }
+                    Toggle("Count in home expenses", isOn: $draft.countInHomeSpending)
+                        .accessibilityIdentifier("function.editor.homeSpending")
+                } header: { Text("With your home") } footer: {
+                    Text(draft.hostedByUs
+                         ? "Show its jobs and shopping on the home Reminders and Groceries lists, so you can buy for home and the function in one trip. Count its spending in your monthly home expenses."
+                         : "Count what you spend for this function, such as gifts and travel, in your monthly home expenses.")
+                }
                 Section {
                     Toggle("Share with family", isOn: $draft.sharedWithFamily).accessibilityIdentifier("function.editor.share")
                     if draft.sharedWithFamily {
-                        Toggle("Include moi amounts", isOn: $draft.shareMoi).accessibilityIdentifier("function.editor.shareMoi")
+                        Toggle("Include gift amounts", isOn: $draft.shareMoi).accessibilityIdentifier("function.editor.shareMoi")
                     }
                 } header: { Text("Sharing") } footer: {
                     Text(draft.sharedWithFamily
@@ -334,7 +429,7 @@ struct FunctionEditor: View {
                         Button("Delete function", role: .destructive) { confirmingDelete = true }
                             .accessibilityIdentifier("function.editor.delete")
                     } footer: {
-                        Text("Deleting also removes its guests, moi, checklist, shopping, spending, menu, vendors and day plan.")
+                        Text("Deleting also removes its guests, gifts, checklist, shopping, spending, menu, vendors and day plan.")
                     }
                     .confirmationDialog("Delete \(function.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                         Button("Delete function", role: .destructive) {
@@ -377,5 +472,56 @@ struct FunctionEditor: View {
     private func save() {
         do { try repository.saveFunction(draft, editing: function?.id); dismiss() }
         catch { self.error = userFacingError(error) }
+    }
+}
+
+/// Lays chips out in rows, moving a whole chip to the next row instead of breaking its words.
+struct ChipFlow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(for: proposal.width ?? .infinity, subviews: subviews)
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, rows.count - 1))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(for: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row { var indices: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func rows(for maxWidth: CGFloat, subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let extra = rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            if extra > maxWidth, !rows[rows.count - 1].indices.isEmpty {
+                rows.append(Row(indices: [index], width: size.width, height: size.height))
+            } else {
+                rows[rows.count - 1].indices.append(index)
+                rows[rows.count - 1].width = extra
+                rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
+            }
+        }
+        return rows
+    }
+}
+
+/// A card picture that dips slightly when pressed.
+struct CardPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.spring(duration: 0.25), value: configuration.isPressed)
     }
 }

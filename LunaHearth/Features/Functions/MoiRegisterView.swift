@@ -53,7 +53,7 @@ struct MoiRegisterView: View {
 
                 if entries.isEmpty {
                     Section {
-                        Text(function.hostedByUs ? "Write each moi as it comes in. Entries are numbered in the order you write them."
+                        Text(function.hostedByUs ? "Write each gift as it comes in. Entries are numbered in the order you write them."
                                                  : "Write what you gave so you remember it when they host.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }.listRowBackground(Color.clear)
@@ -80,16 +80,16 @@ struct MoiRegisterView: View {
             }
             .listStyle(.insetGrouped)
             .listSectionSpacing(.compact)
-            .scrollContentBackground(.hidden)
+            .scrollContentBackground(.hidden).hearthGlowOff()
             // Default margins on narrow screens keep rows clear of system chrome such as the Duo side rail.
             .contentMargins(.horizontal, wide ? max(20, (width - 1000) / 2) : nil, for: .scrollContent)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(AppTheme.canvas).tint(AppTheme.accent)
-        .navigationTitle(function.hostedByUs ? "Moi received" : "Moi given").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(function.hostedByUs ? "Gifts received" : "Gifts given").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Name, village or phone")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
                 if let sheet = repository.moiExportSheet(for: function.id), !sheet.rows.isEmpty {
                     Menu {
                         ShareLink(item: MoiPDFExport(sheet: sheet), preview: SharePreview(sheet.title)) {
@@ -107,7 +107,7 @@ struct MoiRegisterView: View {
         .sheet(isPresented: $entering) { MoiQuickEntryView(functionID: function.id).presentationSizing(.page) }
         .sheet(isPresented: $importing) { MoiNotebookImportView(functionID: function.id).presentationSizing(.page) }
         .sheet(item: $editingEntry) { MoiQuickEntryView(functionID: function.id, entry: $0).presentationSizing(.page) }
-        .confirmationDialog("Delete this moi entry?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+        .confirmationDialog("Delete this gift entry?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { entry in
             Button("Delete entry", role: .destructive) {
                 do { try repository.deleteMoiEntry(entry.id) } catch { self.error = userFacingError(error) }
@@ -126,22 +126,31 @@ struct MoiRegisterView: View {
         let insight = entries.count >= 2 ? MoiRules.insight(entries, people: people, currency: function.currency) : nil
         if wide {
             HStack(alignment: .top, spacing: 16) {
-                VStack(alignment: .leading, spacing: 12) {
-                    header(function, summary: summary)
-                    actions(function)
-                }.frame(maxWidth: .infinity)
+                header(function, summary: summary).frame(maxWidth: .infinity)
                 if let insight { insightCard(insight).frame(maxWidth: .infinity) }
             }
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 header(function, summary: summary)
-                actions(function)
                 if let insight { insightCard(insight) }
             }
         }
     }
 
     private func header(_ function: FunctionRecord, summary: MoiFunctionSummary) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            totals(function, summary: summary)
+            HStack(spacing: 10) {
+                HearthActionTile(title: "Write", symbol: "square.and.pencil", prominent: true) { entering = true }
+                    .accessibilityLabel(function.hostedByUs ? "Write a gift received" : "Write a gift given")
+                    .accessibilityIdentifier("moi.addEntry")
+                HearthActionTile(title: "Notebook", symbol: "book.pages") { importing = true }
+                    .accessibilityLabel("From notebook").accessibilityIdentifier("moi.notebook")
+            }
+        }.functionCard(padding: 20)
+    }
+
+    private func totals(_ function: FunctionRecord, summary: MoiFunctionSummary) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(function.name).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             Text(summary.totals.isEmpty ? MoiRules.money(0, currency: function.currency) : MoiRules.moneyList(summary.totals))
@@ -153,29 +162,7 @@ struct MoiRegisterView: View {
             if !summary.giftValues.isEmpty {
                 Text("Gifts worth about \(MoiRules.moneyList(summary.giftValues))").font(.caption).foregroundStyle(.secondary)
             }
-        }.functionCard(padding: 20)
-    }
-
-    private func actions(_ function: FunctionRecord) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { writeButton(function); notebookButton(fill: false) }
-            VStack(spacing: 10) { writeButton(function); notebookButton(fill: true) }
         }
-    }
-
-    private func writeButton(_ function: FunctionRecord) -> some View {
-        Button { entering = true } label: {
-            Label(function.hostedByUs ? "Write moi received" : "Write moi given", systemImage: "square.and.pencil")
-                .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-        }.hearthGlassButton(prominent: true).accessibilityIdentifier("moi.addEntry")
-    }
-
-    private func notebookButton(fill: Bool) -> some View {
-        Button { importing = true } label: {
-            Label(fill ? "From notebook" : "Notebook", systemImage: "book.pages").labelStyle(.titleAndIcon).lineLimit(1)
-                .frame(maxWidth: fill ? .infinity : nil, minHeight: 44)
-        }.hearthGlassButton().fixedSize(horizontal: !fill, vertical: false)
-            .accessibilityLabel("From notebook").accessibilityIdentifier("moi.notebook")
     }
 
     private func insightCard(_ insight: MoiInsight) -> some View {

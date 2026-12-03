@@ -24,6 +24,10 @@ import SwiftData
     var shareMoi: Bool
     /// The matching entry in the app's own Calendar, when the family asked for one.
     var calendarEventID: UUID?
+    /// The function's jobs and shopping also show on the home Reminders and Groceries lists.
+    var showOnHomeLists: Bool = false
+    /// The function's spending also counts in the monthly home expenses.
+    var countInHomeSpending: Bool = false
     var returnGiftsPlanned: Int?
     var budgetMinorUnits: Int?
     var notes: String?

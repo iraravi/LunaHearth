@@ -21,7 +21,7 @@ enum MoiSettings {
         var problem: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &problem) else { return false }
         do {
-            unlocked = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Show moi amounts")
+            unlocked = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Show gift amounts")
         } catch { unlocked = false }
         return unlocked
     }
@@ -42,7 +42,7 @@ struct MoiLockGate<Content: View>: View {
             } else {
                 VStack(spacing: 12) {
                     Image(systemName: "lock").font(.largeTitle).foregroundStyle(AppTheme.accent).accessibilityHidden(true)
-                    Text("Moi is locked").font(.headline)
+                    Text("Gifts are locked").font(.headline)
                     Text("Unlock to see names and amounts.").font(.subheadline).foregroundStyle(.secondary)
                     Button("Unlock", systemImage: "faceid") { Task { _ = await MoiUnlock.shared.unlock() } }
                         .hearthGlassButton(prominent: true).accessibilityIdentifier("moi.unlock")
@@ -73,7 +73,7 @@ enum MoiReminders {
                     .flatMap({ Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: $0) }), fire > .now else { continue }
             let content = UNMutableNotificationContent()
             content.title = row.person.nextFunctionName.isEmpty ? "\(row.person.name)'s function" : "\(row.person.name) · \(row.person.nextFunctionName)"
-            content.body = "On \(MoiRules.dayLabel(day)). Open Functions to see your moi notes."
+            content.body = "On \(MoiRules.dayLabel(day)). Open Functions to see your gift notes."
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
             let request = UNNotificationRequest(identifier: prefix + row.id.uuidString, content: content,
                                                 trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
@@ -110,25 +110,25 @@ struct FunctionSettingsView: View {
                 Text("Used for the suggestion on each person. You always decide what to give.")
             }
             Section {
-                Toggle("Lock moi with Face ID", isOn: Binding(get: { lockOn }, set: setLock))
+                Toggle("Lock gifts with Face ID", isOn: Binding(get: { lockOn }, set: setLock))
                     .accessibilityIdentifier("functions.settings.lock")
-            } footer: { Text("Moi names and amounts need Face ID, Touch ID or your passcode each time you open the app.") }
+            } footer: { Text("Gift names and amounts need Face ID, Touch ID or your passcode each time you open the app.") }
             Section {
                 Toggle("Remind me before their functions", isOn: Binding(get: { remindersOn }, set: setReminders))
                     .accessibilityIdentifier("functions.settings.reminders")
-            } footer: { Text("Three days before the function of someone you still owe moi. Reminders show the name and function only, never amounts.") }
+            } footer: { Text("Three days before the function of someone you still owe a gift. Reminders show the name and function only, never amounts.") }
             if !repository.members.isEmpty {
                 Section {
                     Picker("Written on this phone by", selection: $recorder) {
                         Text("Not shown").tag("")
                         ForEach(repository.members) { Text($0.displayName).tag($0.displayName) }
                     }.accessibilityIdentifier("functions.settings.recorder")
-                } footer: { Text("Shown on each moi entry, so two people writing at the same function can tell whose is whose.") }
+                } footer: { Text("Shown on each gift entry, so two people writing at the same function can tell whose is whose.") }
             }
             if let status { Section { Text(status).font(.footnote) } }
         }
         .scrollContentBackground(.hidden).background(AppTheme.canvas).tint(AppTheme.accent)
-        .navigationTitle("Moi settings").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Gift settings").navigationBarTitleDisplayMode(.inline)
     }
 
     private func setLock(_ on: Bool) {
@@ -136,7 +136,7 @@ struct FunctionSettingsView: View {
         Task {
             // Confirm the person can unlock before hiding anything.
             if await MoiUnlock.shared.unlock() { lockOn = true; status = nil }
-            else { status = "Face ID or a passcode is needed to lock moi. Set one up in Settings." }
+            else { status = "Face ID or a passcode is needed to lock gifts. Set one up in Settings." }
         }
     }
 

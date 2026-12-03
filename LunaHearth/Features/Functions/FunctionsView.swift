@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// More → Functions: weddings and other family functions, each with its own guests, moi,
+/// Home → Functions: weddings and other family functions, each with its own guests, moi,
 /// checklist, shopping, spending, menu, vendors and day plan. Everything stays on this device
 /// unless the family shares a function.
 struct FunctionsView: View {
@@ -87,9 +87,9 @@ struct FunctionsView: View {
 
     @ViewBuilder private var settings: some View {
         NavigationLink { FunctionSettingsView() } label: {
-            FunctionLinkRow(title: "Moi settings", detail: "Give-back suggestion, Face ID, reminders", symbol: "gearshape")
+            FunctionLinkRow(title: "Gift settings", detail: "Give-back suggestion, Face ID, reminders", symbol: "gearshape")
         }.buttonStyle(.plain).functionCard().accessibilityIdentifier("functions.settings")
-        Text("Functions, guests and moi stay on this phone and in your backups. A function goes to family phones only when you turn on Share with family for it.")
+        Text("Functions, guests and gifts stay on this phone and in your backups. A function goes to family phones only when you turn on Share with family for it.")
             .font(.caption).foregroundStyle(.secondary)
     }
 
@@ -98,7 +98,7 @@ struct FunctionsView: View {
             if !typeSize.isAccessibilitySize { FeatureIllustration(symbol: "gift", size: 56) }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Family functions").font(AppTheme.sectionTitle)
-                Text("Plan the ones you host and keep the moi register for every function, yours or theirs.")
+                Text("Plan the ones you host and keep the gift book for every function, yours or theirs.")
                     .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -107,7 +107,7 @@ struct FunctionsView: View {
     private var empty: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("No functions yet").font(.headline)
-            Text("Add a wedding or housewarming you are planning, or one you attended so you remember the moi you gave.")
+            Text("Add a wedding or housewarming you are planning, or one you attended so you remember the gifts you gave.")
                 .font(.subheadline).foregroundStyle(.secondary)
             Button { creating = true } label: {
                 Label("Add a function", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44)
@@ -124,7 +124,7 @@ struct FunctionsView: View {
                         .buttonStyle(.plain).accessibilityIdentifier("function.\(function.name)")
                     if function.id != functions.last?.id { Divider().padding(.leading, 60) }
                 }
-            }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+            }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
         }
     }
 
@@ -134,15 +134,15 @@ struct FunctionsView: View {
             let owing = ledger.filter(\.owesReturn)
             let coming = MoiRules.upcoming(owing, today: HouseholdDay(.now).key)
             VStack(alignment: .leading, spacing: 10) {
-                Text("Moi").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("Gifts").font(.headline).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     NavigationLink { MoiPeopleView() } label: {
-                        FunctionLinkRow(title: "People", detail: owing.isEmpty ? "\(ledger.count) in your moi register"
+                        FunctionLinkRow(title: "People", detail: owing.isEmpty ? "\(ledger.count) in your gift book"
                                         : "\(owing.count) to give back", symbol: "person.2")
                     }.buttonStyle(.plain).accessibilityIdentifier("moi.people")
                     Divider().padding(.leading, 60)
                     NavigationLink { MoiYearsView() } label: {
-                        FunctionLinkRow(title: "Moi by year", detail: "Received and given each year", symbol: "calendar")
+                        FunctionLinkRow(title: "Gifts by year", detail: "Received and given each year", symbol: "calendar")
                     }.buttonStyle(.plain).accessibilityIdentifier("moi.years")
                     ForEach(coming.prefix(3)) { row in
                         Divider().padding(.leading, 60)
@@ -151,7 +151,7 @@ struct FunctionsView: View {
                                             detail: MoiRules.dayLabel(row.person.nextFunctionDay ?? ""), symbol: "bell")
                         }.buttonStyle(.plain).accessibilityIdentifier("moi.upcoming.\(row.person.name)")
                     }
-                }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
             }
         }
     }
@@ -206,7 +206,7 @@ struct FunctionLinkRow: View {
 extension View {
     func functionCard(padding: CGFloat = 16) -> some View {
         self.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
     }
 }
 
@@ -218,7 +218,7 @@ struct MoiYearsView: View {
         ScrollView {
             MoiLockGate {
                 VStack(alignment: .leading, spacing: 12) {
-                    if years.isEmpty { Text("Moi you write appears here by year.").font(.subheadline).foregroundStyle(.secondary) }
+                    if years.isEmpty { Text("Gifts you write appear here by year.").font(.subheadline).foregroundStyle(.secondary) }
                     ForEach(years) { year in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(year.year).font(.headline)
@@ -232,7 +232,7 @@ struct MoiYearsView: View {
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
         .background(AppTheme.canvas).tint(AppTheme.accent)
-        .navigationTitle("Moi by year").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Gifts by year").navigationBarTitleDisplayMode(.inline)
     }
     private func total(_ title: String, _ totals: [String: Int]) -> some View {
         VStack(alignment: .leading, spacing: 4) {

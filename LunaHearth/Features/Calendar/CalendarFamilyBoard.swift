@@ -69,7 +69,7 @@ struct CalendarFamilyBoard: View {
                     .accessibilityAddTraits(.isHeader)
                 ForEach(assignedTasks) { task in
                     TaskRow(task: task).padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 16)).hearthGlow(0.5)
                 }
             }
             ForEach(CalendarDayPeriod.allCases, id: \.self) { period in

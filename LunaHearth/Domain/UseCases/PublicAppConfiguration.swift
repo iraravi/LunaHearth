@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppFeature: String, CaseIterable, Codable, Sendable {
-    case ai, aiMeals, aiShopping, aiPantry, aiCategories, aiDuplicates, aiReceiptNames, aiPhoto, aiBriefs, aiQuickAdd
+    case ai, aiMeals, aiShopping, aiPantry, aiCategories, aiDuplicates, aiReceiptNames, aiPhoto, aiBriefs, aiQuickAdd, aiPlanner
     case receipts, receiptImport, receiptExpenses, receiptPantry, pantryPhoto, pantryTemplates
     case shoppingIdeas, shoppingAssignments, shoppingToPantry, buyAgain, mealIdeas, weeklyMeals, mealReminder
     case notesSharing, calendarExport, reminders
@@ -18,6 +18,7 @@ enum AppFeature: String, CaseIterable, Codable, Sendable {
         case .aiPhoto: "AI photo recognition"
         case .aiBriefs: "AI summaries"
         case .aiQuickAdd: "AI Quick Add"
+        case .aiPlanner: "AI function planner"
         case .receipts: "Receipt scanning"
         case .receiptImport: "Receipt import"
         case .receiptExpenses: "Receipt expenses"

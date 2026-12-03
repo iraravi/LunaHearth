@@ -19,6 +19,40 @@ enum AppTheme {
     static let plum = Color("IllustrationPurple")
     static let rose = Color("IllustrationCoral")
     static let ochre = Color("HearthOchre")
+    /// Warm coral for the soft glow around featured cards and main buttons.
+    static let glow = Color(red: 0.85, green: 0.47, blue: 0.34)
+    /// Warm, dark brown used for card shadows.
+    static let shade = Color(red: 0.24, green: 0.14, blue: 0.09)
+}
+
+extension View {
+    /// A soft, short shadow that lifts a card off the page. Warm brown rather than grey or pink,
+    /// so it reads as depth, not as a coloured haze around the card.
+    func hearthGlow(_ strength: Double = 1) -> some View {
+        modifier(HearthGlow(strength: strength))
+    }
+
+    /// Lists cut a glow off at the row edge, which leaves a hard pink box, so list screens turn it off.
+    func hearthGlowOff() -> some View { environment(\.hearthGlowAllowed, false) }
+}
+
+extension EnvironmentValues {
+    @Entry var hearthGlowAllowed = true
+}
+
+private struct HearthGlow: ViewModifier {
+    @Environment(\.hearthGlowAllowed) private var allowed
+    let strength: Double
+    @ViewBuilder func body(content: Content) -> some View {
+        if allowed && strength > 0 {
+            // One shadow for the whole card; without the group every line of text glows on its own.
+            content.compositingGroup()
+                .shadow(color: AppTheme.shade.opacity(min(0.2, 0.08 * strength)), radius: 2, y: 1)
+                .shadow(color: AppTheme.shade.opacity(min(0.3, 0.14 * strength)), radius: 14, y: 6)
+        } else {
+            content
+        }
+    }
 }
 
 struct HearthIcon: View {
@@ -88,6 +122,7 @@ struct DashboardCard<Content: View>: View {
         .padding(AppTheme.contentPadding)
         .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
         .hearthCardOutline(AppTheme.ink, radius: AppTheme.cardCornerRadius)
+        .hearthGlow(0.5)
     }
 }
 
@@ -140,6 +175,7 @@ private struct HearthListStyle: ViewModifier {
             .background(canvas)
             .listRowSeparatorTint(AppTheme.ink.opacity(0.12))
             .tint(AppTheme.accent)
+            .hearthGlowOff()
     }
 }
 

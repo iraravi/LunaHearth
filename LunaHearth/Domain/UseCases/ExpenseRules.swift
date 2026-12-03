@@ -33,7 +33,7 @@ struct ExpenseDraft {
     var category: ExpenseCategory = .other
     var isRefund = false
     var notes = ""
-    /// Spending for a family function, kept out of monthly home totals.
+    /// Spending for a family function, kept out of monthly home totals unless the function says to count it.
     var functionID: UUID?
 }
 struct ExpenseReportItem: Sendable {

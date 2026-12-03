@@ -17,13 +17,13 @@ struct MoreView: View {
                         hero(wide: wide)
                         if wide {
                             HStack(alignment: .top, spacing: 24) {
-                                VStack(spacing: 24) { household; connections }
+                                VStack(spacing: 24) { household; help }
                                 VStack(spacing: 24) { settings }
                             }
                         } else {
                             household
-                            connections
                             settings
+                            help
                         }
                         Label("Your home. Your privacy.", systemImage: "lock")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -64,43 +64,38 @@ struct MoreView: View {
         }
     }
     private var household: some View {
-        MoreSection(title: "Your home") {
-            NavigationLink { HouseholdHelpCenter() } label: {
-                MoreDestinationRow(title: "Help & guides", detail: "Quick guides, setup & common questions", symbol: "questionmark.circle", accent: AppTheme.sage)
-            }.accessibilityIdentifier("more.help")
-            MoreDivider()
+        MoreSection(title: "People") {
             NavigationLink { FamilyView() } label: {
                 MoreDestinationRow(title: "Family", detail: "Invite someone · people & access", symbol: "person.2.fill", accent: AppTheme.slate)
             }.accessibilityIdentifier("more.family")
-            MoreDivider()
-            NavigationLink { FunctionsView() } label: {
-                MoreDestinationRow(title: "Functions", detail: "Weddings & family functions · guests, moi, plans", symbol: "gift", accent: AppTheme.clay)
-            }.accessibilityIdentifier("more.functions")
         }
     }
-    private var connections: some View {
-        MoreSection(title: "Connected to Apple") {
-            NavigationLink { ConnectionsView() } label: {
-                MoreDestinationRow(title: "Apple connections", detail: "Reminders & Calendar", symbol: "app.connected.to.app.below.fill", accent: AppTheme.slate)
-            }.accessibilityIdentifier("more.connections")
+    private var help: some View {
+        MoreSection(title: "Help") {
+            NavigationLink { HouseholdHelpCenter() } label: {
+                MoreDestinationRow(title: "Help & guides", detail: "Quick guides, setup & common questions", symbol: "questionmark.circle", accent: AppTheme.sage)
+            }.accessibilityIdentifier("more.help")
         }
     }
     private var settings: some View {
         MoreSection(title: "Settings") {
-            NavigationLink { AIStatusView() } label: {
-                MoreDestinationRow(title: "AI Status", detail: "On-device model & photo recognition", symbol: "sparkles", accent: AppTheme.slate)
-            }.accessibilityIdentifier("more.aiStatus")
-            MoreDivider()
             NavigationLink { MorePreferencesView() } label: {
                 MoreDestinationRow(title: "Preferences", detail: "Alerts & getting started", symbol: "slider.horizontal.3", accent: AppTheme.plum)
             }.accessibilityIdentifier("more.preferences")
             MoreDivider()
+            NavigationLink { ConnectionsView() } label: {
+                MoreDestinationRow(title: "Apple connections", detail: "Reminders & Calendar", symbol: "app.connected.to.app.below.fill", accent: AppTheme.slate)
+            }.accessibilityIdentifier("more.connections")
+            MoreDivider()
             NavigationLink { MorePrivacyView() } label: {
                 MoreDestinationRow(title: "Privacy & data", detail: "iCloud sync, backups & storage", symbol: "hand.raised", accent: AppTheme.sage)
             }.accessibilityIdentifier("more.privacy")
+            MoreDivider()
+            NavigationLink { AIStatusView() } label: {
+                MoreDestinationRow(title: "AI Status", detail: "On-device model & photo recognition", symbol: "sparkles", accent: AppTheme.slate)
+            }.accessibilityIdentifier("more.aiStatus")
         }
     }
-
 }
 
 private struct MoreSection<Content: View>: View {
@@ -112,7 +107,7 @@ private struct MoreSection<Content: View>: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) { content }
                 .buttonStyle(.plain)
-                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
         }.frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
@@ -264,6 +259,6 @@ struct SettingsDetailCard<Content: View>: View {
             }.font(.headline).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             content
         }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
-            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
     }
 }

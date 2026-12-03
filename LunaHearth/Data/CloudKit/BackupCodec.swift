@@ -441,6 +441,9 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
     let sharedWithFamily: Bool
     let shareMoi: Bool
     let calendarEventID: UUID?
+    // Optional so older backups still restore.
+    let showOnHomeLists: Bool?
+    let countInHomeSpending: Bool?
     let returnGiftsPlanned: Int?
     let budgetMinorUnits: Int?
     let notes: String?
@@ -465,6 +468,7 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
         customKind = model.customKind; day = model.day; startMinutes = model.startMinutes; venue = model.venue
         hosts = model.hosts; hostedByUs = model.hostedByUs; currencyCode = model.currencyCode; moiEnabled = model.moiEnabled
         sharedWithFamily = model.sharedWithFamily; shareMoi = model.shareMoi; calendarEventID = model.calendarEventID
+        showOnHomeLists = model.showOnHomeLists; countInHomeSpending = model.countInHomeSpending
         returnGiftsPlanned = model.returnGiftsPlanned; budgetMinorUnits = model.budgetMinorUnits; notes = model.notes
         inviteStyleRawValue = model.inviteStyleRawValue; invitePaletteRawValue = model.invitePaletteRawValue
         inviteLanguageRawValue = model.inviteLanguageRawValue; inviteHeadline = model.inviteHeadline; inviteMessage = model.inviteMessage
@@ -483,6 +487,7 @@ private struct FamilyFunctionBackupValue: Codable, Sendable {
         model.day = day; model.startMinutes = startMinutes; model.venue = venue; model.hosts = hosts
         model.hostedByUs = hostedByUs; model.currencyCode = currencyCode; model.moiEnabled = moiEnabled
         model.sharedWithFamily = sharedWithFamily; model.shareMoi = shareMoi; model.calendarEventID = calendarEventID
+        model.showOnHomeLists = showOnHomeLists ?? false; model.countInHomeSpending = countInHomeSpending ?? false
         model.returnGiftsPlanned = returnGiftsPlanned; model.budgetMinorUnits = budgetMinorUnits; model.notes = notes
         model.inviteStyleRawValue = inviteStyleRawValue; model.invitePaletteRawValue = invitePaletteRawValue
         model.inviteLanguageRawValue = inviteLanguageRawValue; model.inviteHeadline = inviteHeadline; model.inviteMessage = inviteMessage

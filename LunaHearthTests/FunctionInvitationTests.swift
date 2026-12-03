@@ -108,12 +108,15 @@ import Testing
         draft.sections = [.guests, .gifts]; draft.replyPhone = "+91 98400 12345"; draft.palette = .peacock
         try repo.saveInvitation(draft, functionID: id)
         let saved = repo.invitationDraft(for: id)
-        #expect(saved == draft, "Choices are kept with the function")
+        draft.sections = [.gifts]
+        #expect(saved == draft, "Choices are kept with the function, except the guest list the simpler card no longer offers")
         let open = try #require(repo.invitationPayload(for: id, draft: saved, flyer: Data([1, 2])))
-        #expect(open.guests == ["Murugan"], "Declined guests are left out")
+        #expect(open.guests == nil, "The guest list never goes on the card")
         #expect(open.gifts == ["Silver kuthuvilakku"] && open.menu == nil && open.flyer == nil, "A flyer goes only with Photo or your own")
+        // The random id can contain any digits, so it is left out of the check.
         let json = try #require(String(data: try JSONEncoder().encode(open), encoding: .utf8))
-        #expect(!json.contains("501") && !json.contains("Selvi"), "Moi never travels with an invitation")
+            .replacingOccurrences(of: open.id.uuidString, with: "")
+        #expect(!json.contains("501") && !json.contains("Selvi"), "Gifts never travel with an invitation")
     }
 
     @Test func aReceivedInvitationIsSavedOnceAndUpdated() throws {

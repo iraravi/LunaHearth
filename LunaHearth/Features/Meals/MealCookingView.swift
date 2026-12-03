@@ -122,7 +122,7 @@ private struct MealPreparationView: View {
                 Picker("Who?", selection: $member) { Text("Anyone").tag(nil as UUID?); ForEach(repository.members) { Text($0.displayName).tag(Optional($0.id)) } }
                 Toggle("Alert on this device", isOn: $notify)
                 Text("Saved as a household task. This optional timed alert is for this device; household members can see the task when synced.").font(.footnote)
-            }.scrollContentBackground(.hidden).background(InventoryTheme.canvas).tint(InventoryTheme.accent).navigationTitle("Meal preparation").navigationBarTitleDisplayMode(.inline).disabled(saving || saved).toolbar {
+            }.scrollContentBackground(.hidden).hearthGlowOff().background(InventoryTheme.canvas).tint(InventoryTheme.accent).navigationTitle("Meal preparation").navigationBarTitleDisplayMode(.inline).disabled(saving || saved).toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(saved ? "Done" : "Cancel") { dismiss() }.disabled(saving) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || saving || saved).accessibilityIdentifier("meal.savePrep") }
             }.saveError($error)
@@ -171,7 +171,7 @@ private struct MealPantryReviewView: View {
                         }
                     }
                 }
-            }.scrollContentBackground(.hidden).background(InventoryTheme.canvas).tint(InventoryTheme.accent).navigationTitle("Finish cooking").navigationBarTitleDisplayMode(.inline).toolbar {
+            }.scrollContentBackground(.hidden).hearthGlowOff().background(InventoryTheme.canvas).tint(InventoryTheme.accent).navigationTitle("Finish cooking").navigationBarTitleDisplayMode(.inline).toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Confirm cooked") { do { try repository.finishMeal(meal, expectedModifiedAt: mealModifiedAt, reviews: reviews); dismiss() } catch { self.error = userFacingError(error) } }.accessibilityIdentifier("meal.confirmCooked") }
             }.saveError($error)

@@ -102,7 +102,7 @@ struct CalendarAgendaView: View {
     private var monthPicker: some View {
         DatePicker("Choose a day", selection: $selectedDate, displayedComponents: .date)
             .datePickerStyle(.graphical).padding(8)
-            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
     }
 
     private func shiftDay(_ value: Int) {
@@ -162,7 +162,7 @@ struct CalendarAgendaView: View {
                     }
                 }.padding(.top, 12)
             }
-                .padding(18).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                .padding(18).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
         }
     }
 }

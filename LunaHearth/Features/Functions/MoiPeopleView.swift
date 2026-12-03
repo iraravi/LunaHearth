@@ -40,7 +40,7 @@ struct MoiPeopleView: View {
                     Text(!search.isEmpty ? "No one by that name or village."
                          : filter == .toGiveBack ? "Nothing waiting to be given back."
                          : filter == .gaveMore ? "No one you gave more than they gave you."
-                         : "People appear here after you write their moi.")
+                         : "People appear here after you write their gifts.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else if wide {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
@@ -48,7 +48,7 @@ struct MoiPeopleView: View {
                             NavigationLink { MoiPersonView(personID: row.id) } label: {
                                 MoiPersonRow(row: row, showsNextFunction: true).frame(maxHeight: .infinity, alignment: .top)
                             }.buttonStyle(.plain)
-                                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
                                 .accessibilityIdentifier("moi.person.\(row.person.name)")
                         }
                     }
@@ -59,7 +59,7 @@ struct MoiPeopleView: View {
                                 .buttonStyle(.plain).accessibilityIdentifier("moi.person.\(row.person.name)")
                             if row.id != ledger.last?.id { Divider().padding(.leading, 16) }
                         }
-                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
                 }
                 Text("To give back is what they gave you, less what you have given them and anything marked as given back. You decide what to give.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -140,10 +140,10 @@ struct MoiPersonView: View {
                                 }
                             if entry.id != history.last?.id { Divider().padding(.leading, 52) }
                         }
-                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                    }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
                 }
                 if !row.person.notes.isEmpty { Text(row.person.notes).font(.subheadline).foregroundStyle(.secondary) }
-                Text("Touch and hold a moi they gave to mark it as given back outside the app.").font(.caption).foregroundStyle(.secondary)
+                Text("Touch and hold a gift they gave to mark it as given back outside the app.").font(.caption).foregroundStyle(.secondary)
             }
             }.padding(20).frame(maxWidth: 900).frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -178,7 +178,7 @@ struct MoiPersonView: View {
                         Text("Suggested: \(MoiRules.moneyList(MoiRules.suggestedReturns(row.toGiveBack, rule: chosen, extra: extra)))")
                             .font(.subheadline.weight(.medium)).accessibilityIdentifier("moi.person.suggested")
                     }
-                    Text("\(chosen.label). Change the rule in Moi settings; give whatever feels right.")
+                    Text("\(chosen.label). Change the rule in Gift settings; give whatever feels right.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } else if !row.givenMore.isEmpty {
@@ -187,7 +187,7 @@ struct MoiPersonView: View {
                 Text("Nothing waiting to be given back.").font(.subheadline)
             }
         }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
     }
 
     private func amount(_ title: String, _ totals: [String: Int], gifts: Int) -> some View {
@@ -203,7 +203,7 @@ struct MoiPersonView: View {
             Label("\(row.person.nextFunctionName.isEmpty ? "Their next function" : row.person.nextFunctionName) · \(MoiRules.dayLabel(day))",
                   systemImage: "calendar")
                 .font(.subheadline).padding(16).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)).hearthGlow(0.5)
                 .accessibilityIdentifier("moi.person.nextFunction")
         } else {
             Button("Add their next function", systemImage: "calendar.badge.plus") { editing = true }

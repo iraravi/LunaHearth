@@ -38,8 +38,11 @@ extension LocalHouseholdRepository {
         draft.sections = InvitationRules.sections(function.inviteSectionsRawValue) ?? []
         draft.replyPhone = function.inviteReplyPhone ?? ""
         draft.usesOwnFlyer = function.inviteUsesOwnFlyer
-        draft.showsAppNote = function.inviteShowsAppNote
-        draft.repliesInApp = function.inviteRepliesInApp
+        // Earlier builds offered more choices; the simpler card always uses these.
+        draft.showsAppNote = false
+        draft.repliesInApp = true
+        draft.sections.remove(.guests)
+        if draft.style == .photo { draft.style = .simple }
         return draft
     }
 

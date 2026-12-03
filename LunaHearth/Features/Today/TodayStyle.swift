@@ -15,7 +15,7 @@ struct TodayCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) { content }
             .frame(maxWidth: .infinity, alignment: .topLeading).padding(20)
-            .background(TodayTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background(TodayTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
     }
 }
 
@@ -108,7 +108,7 @@ struct TodayBriefCard: View {
             }
             }
         }.padding(.horizontal, 18).padding(.vertical, 10)
-            .background(TodayTheme.brief, in: RoundedRectangle(cornerRadius: 20))
+            .background(TodayTheme.brief, in: RoundedRectangle(cornerRadius: 20)).hearthGlow(0.5)
             .task(id: requested ? facts : nil) {
                 guard requested else { return }
                 running = true

@@ -82,7 +82,7 @@ struct MoiQuickEntryView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(AppTheme.canvas).tint(AppTheme.accent)
             .safeAreaInset(edge: .bottom) { saveBar }
-            .navigationTitle(entry == nil ? (function?.hostedByUs == false ? "Moi given" : "Moi received") : "Edit moi")
+            .navigationTitle(entry == nil ? (function?.hostedByUs == false ? "Gifts given" : "Gifts received") : "Edit gift")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -90,7 +90,7 @@ struct MoiQuickEntryView: View {
                 }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { focus = nil } }
             }
-            .confirmationDialog("Delete this moi entry?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            .confirmationDialog("Delete this gift entry?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete entry", role: .destructive) {
                     guard let entry else { return }
                     do { try repository.deleteMoiEntry(entry.id); dismiss() } catch { self.error = userFacingError(error) }

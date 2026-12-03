@@ -179,7 +179,7 @@ struct FamilyView: View {
                     }.padding(18).accessibilityElement(children: .contain)
                         .accessibilityIdentifier("family.member.\(member.id)")
                 }
-            }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+            }.background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
             if repository.syncConfiguration != nil {
                 Text("Names sync across this home. One iCloud account uses the same profile on all its devices. See invitation status in Invitations & access.").font(.caption).foregroundStyle(.secondary)
             }

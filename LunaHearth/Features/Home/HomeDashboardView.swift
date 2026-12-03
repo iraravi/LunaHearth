@@ -52,7 +52,7 @@ struct HomeView: View {
                                     Text("Meal ideas & plans from your pantry").font(.subheadline).foregroundStyle(.secondary)
                                 }
                                 Spacer(minLength: 0); Image(systemName: "chevron.right").accessibilityHidden(true)
-                            }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                            }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
                                 .contentShape(Rectangle())
                         }.accessibilityIdentifier("home.meals")
                     }
@@ -67,9 +67,22 @@ struct HomeView: View {
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right").accessibilityHidden(true)
                         }.padding(20).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-                            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
                             .contentShape(Rectangle())
                     }.accessibilityIdentifier("home.tasks")
+                    NavigationLink { FunctionsView() } label: {
+                        HStack(spacing: 16) {
+                            FeatureIllustration(symbol: "gift", size: 48)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("Functions").font(.title3.bold())
+                                Text(HomeFunctionsSummary.detail(repository)).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").accessibilityHidden(true)
+                        }.padding(20).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5)
+                            .contentShape(Rectangle())
+                    }.accessibilityIdentifier("home.functions")
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Spending").font(AppTheme.sectionTitle).accessibilityAddTraits(.isHeader)
                         TodayAlignedCards(columns: textSize.isAccessibilitySize || sizeClass != .regular ? 1 : 3) {
@@ -82,6 +95,17 @@ struct HomeView: View {
                     }.accessibilityIdentifier("home.connectedDemo")
                 }.padding(20).frame(maxWidth: 1000).frame(maxWidth: .infinity)
             }
+    }
+}
+
+/// One line for the Functions card: the next function and how far away it is.
+enum HomeFunctionsSummary {
+    @MainActor static func detail(_ repository: LocalHouseholdRepository) -> String {
+        let today = HouseholdDay(.now).key
+        let upcoming = FunctionRules.ordered(repository.functions.map(FunctionRecord.init), today: today).upcoming
+        guard let next = upcoming.first else { return "Weddings & family functions · guests, gifts, plans" }
+        let when = FunctionRules.countdown(day: next.day, today: today).map { " · \($0)" } ?? ""
+        return next.name + when
     }
 }
 
@@ -115,6 +139,6 @@ private struct HomeUtilityTile: View {
             FeatureIllustration(symbol: symbol, size: 48)
             Text(title).font(.headline)
             Text(detail).font(.subheadline).foregroundStyle(.secondary)
-        }.padding(20).frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthCardOutline(AppTheme.ink)
+        }.padding(20).frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading).background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18)).hearthGlow(0.5).hearthCardOutline(AppTheme.ink)
     }
 }
