@@ -94,8 +94,10 @@ import SwiftData
     var headCount: Int
     var returnGiftGiven: Bool
     var notes: String?
-    /// When the invitation was sent to this guest.
+    /// When this guest was invited; nil while they are still to invite.
     var invitedAt: Date?
+    /// How they were invited: inPerson, call or card.
+    var inviteMethodRawValue: String?
     /// Private code in this guest's own invitation, so their reply matches them exactly.
     var inviteCode: String?
     /// When this guest's sealed reply last updated their status.

@@ -32,7 +32,7 @@ extension LocalHouseholdRepository {
         var draft = InvitationDraft()
         draft.style = function.inviteStyleRawValue.flatMap(InviteStyle.init) ?? .kolam
         draft.palette = function.invitePaletteRawValue.flatMap(InvitePalette.init) ?? .maroonGold
-        draft.language = function.inviteLanguageRawValue.flatMap(InviteLanguage.init) ?? .both
+        draft.language = .english
         draft.headline = function.inviteHeadline ?? ""
         draft.message = function.inviteMessage ?? ""
         draft.sections = InvitationRules.sections(function.inviteSectionsRawValue) ?? []
@@ -108,14 +108,31 @@ extension LocalHouseholdRepository {
 
     /// Adds the people we are sending the invitation to as guests marked Invited, or marks the
     /// ones already on the list. Replies they send later update these same guests.
-    @discardableResult func markInvited(_ people: [GuestDraft], guests guestIDs: Set<UUID> = [], functionID: UUID) throws -> [UUID] {
+    @discardableResult func markInvited(_ people: [GuestDraft], guests guestIDs: Set<UUID> = [], how: InviteMethod = .card,
+                                        functionID: UUID) throws -> [UUID] {
         let all = Set(try addGuests(people, functionID: functionID)).union(guestIDs)
         try commit {
             for guest in functionGuests where guest.functionID == functionID && all.contains(guest.id) {
-                guest.invitedAt = .now; guest.modifiedAt = .now
+                guest.invitedAt = .now; guest.inviteMethodRawValue = how.rawValue; guest.modifiedAt = .now
             }
         }
         return Array(all)
+    }
+
+    /// Marks one guest invited, in person, by phone or with a card.
+    func markInvited(_ guestID: UUID, how: InviteMethod) throws {
+        guard let guest = functionGuests.first(where: { $0.id == guestID }) else { throw HouseholdValidation.invalidReference }
+        try commit { guest.invitedAt = .now; guest.inviteMethodRawValue = how.rawValue; guest.modifiedAt = .now }
+    }
+
+    /// Puts a guest back on the to-invite list, for a mistaken tap.
+    func clearInvite(_ guestID: UUID) throws {
+        guard let guest = functionGuests.first(where: { $0.id == guestID }) else { throw HouseholdValidation.invalidReference }
+        try commit {
+            guest.invitedAt = nil; guest.inviteMethodRawValue = nil
+            if guest.repliedAt == nil { guest.statusRawValue = GuestStatus.invited.rawValue }
+            guest.modifiedAt = .now
+        }
     }
 
     /// Adds people to the guest list, reusing anyone already on it (same contact, or same name and
@@ -186,7 +203,7 @@ extension LocalHouseholdRepository {
             guest.statusRawValue = status.rawValue
             if reply.coming { guest.headCount = min(max(1, reply.people), 999) }
             guest.repliedAt = reply.sentAt
-            if guest.invitedAt == nil { guest.invitedAt = reply.sentAt }
+            if guest.invitedAt == nil { guest.invitedAt = reply.sentAt; guest.inviteMethodRawValue = InviteMethod.card.rawValue }
             if let phone = FunctionRules.clean(reply.phone ?? ""), let person = contact(guest.contactID), person.phone == nil {
                 person.phone = phone; person.modifiedAt = .now
             }

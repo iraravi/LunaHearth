@@ -406,7 +406,8 @@ extension GuestRecord {
     @MainActor init(_ model: FunctionGuest) {
         self.init(id: model.id, functionID: model.functionID, contactID: model.contactID,
                   status: GuestStatus(rawValue: model.statusRawValue) ?? .invited, headCount: model.headCount,
-                  returnGiftGiven: model.returnGiftGiven)
+                  returnGiftGiven: model.returnGiftGiven, invitedAt: model.invitedAt,
+                  inviteMethod: model.inviteMethodRawValue.flatMap(InviteMethod.init))
     }
 }
 

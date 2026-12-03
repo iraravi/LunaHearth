@@ -7,8 +7,8 @@ enum InviteStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .kolam: "Kolam"
-        case .thoranam: "Thoranam"
+        case .kolam: "Rangoli"
+        case .thoranam: "Toran"
         case .simple: "Simple"
         case .photo: "Photo"
         }
@@ -28,16 +28,10 @@ enum InvitePalette: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
-enum InviteLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
+/// Cards are drawn in English; families type their own heading or message in any language.
+/// The other values only let early test builds' invitation files still open (ADR-055).
+enum InviteLanguage: String, Codable, Sendable {
     case english, tamil, both
-    var id: String { rawValue }
-    var label: String {
-        switch self {
-        case .english: "English"
-        case .tamil: "தமிழ்"
-        case .both: "Both"
-        }
-    }
 }
 
 /// Parts of the plan the family may choose to print on the card. Each is left out unless chosen.
@@ -54,29 +48,11 @@ enum InviteSection: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
-extension FunctionKind {
-    /// The heading Tamil families print on this kind of invitation.
-    var tamilHeading: String {
-        switch self {
-        case .wedding: "திருமண அழைப்பிதழ்"
-        case .engagement: "நிச்சயதார்த்த அழைப்பிதழ்"
-        case .housewarming: "புதுமனை புகுவிழா"
-        case .earPiercing: "காதணி விழா"
-        case .comingOfAge: "மஞ்சள் நீராட்டு விழா"
-        case .babyShower: "வளைகாப்பு விழா"
-        case .naming: "பெயர் சூட்டு விழா"
-        case .milestoneBirthday: "பிறந்தநாள் விழா"
-        case .condolence: "நினைவஞ்சலி"
-        case .other: "அழைப்பிதழ்"
-        }
-    }
-}
-
 /// The family's choices for one function's invitation.
 struct InvitationDraft: Equatable, Sendable {
     var style = InviteStyle.kolam
     var palette = InvitePalette.maroonGold
-    var language = InviteLanguage.both
+    var language = InviteLanguage.english
     var headline = ""
     var message = ""
     var sections: Set<InviteSection> = []

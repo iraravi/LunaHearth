@@ -534,6 +534,7 @@ private struct FunctionGuestBackupValue: Codable, Sendable {
     let returnGiftGiven: Bool
     let notes: String?
     let invitedAt: Date?
+    var inviteMethodRawValue: String?
     let inviteCode: String?
     let repliedAt: Date?
     let createdAt: Date
@@ -542,6 +543,7 @@ private struct FunctionGuestBackupValue: Codable, Sendable {
         id = model.id; householdID = model.householdID; functionID = model.functionID; contactID = model.contactID
         statusRawValue = model.statusRawValue; headCount = model.headCount; returnGiftGiven = model.returnGiftGiven
         notes = model.notes; invitedAt = model.invitedAt; inviteCode = model.inviteCode; repliedAt = model.repliedAt
+        inviteMethodRawValue = model.inviteMethodRawValue
         createdAt = model.createdAt; modifiedAt = model.modifiedAt
     }
     @MainActor func insert(into context: ModelContext) throws {
@@ -551,6 +553,7 @@ private struct FunctionGuestBackupValue: Codable, Sendable {
         model.householdID = householdID; model.functionID = functionID; model.contactID = contactID
         model.statusRawValue = statusRawValue; model.headCount = headCount; model.returnGiftGiven = returnGiftGiven
         model.notes = notes; model.invitedAt = invitedAt; model.inviteCode = inviteCode; model.repliedAt = repliedAt
+        model.inviteMethodRawValue = inviteMethodRawValue
         model.createdAt = createdAt; model.modifiedAt = modifiedAt
         if model.modelContext == nil { context.insert(model) }
     }
@@ -1119,6 +1122,7 @@ private struct InventoryItemBackupValue: Codable, Sendable {
                 try text([value.notes], limit: FunctionRules.maxNotes)
                 guard GuestStatus(rawValue: value.statusRawValue) != nil, (1...999).contains(value.headCount),
                       value.inviteCode.map(InvitationReplyRules.isCode) ?? true,
+                      value.inviteMethodRawValue.map({ InviteMethod(rawValue: $0) != nil }) ?? true,
                       kinds[value.functionID] == "FamilyFunction", kinds[value.contactID] == "FunctionContact" else { throw BackupError.invalidBackup }
             case "MoiEntry":
                 let value = try JSONDecoder().decode(MoiEntryBackupValue.self, from: record.payload)

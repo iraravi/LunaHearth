@@ -124,25 +124,38 @@ final class FunctionPlannerUITests: XCTestCase {
 
         // Our own function: design the card and choose what guests may see.
         tap("function.Priya's wedding", app: app)
-        tap("function.quick.invite", app: app)
+        tap("function.invitation", app: app)
         XCTAssertTrue(element("invite.card", app: app).waitForExistence(timeout: 5))
         XCTAssertFalse(element("invite.detailsPreview", app: app).exists, "Nothing extra is shown until it is turned on")
+        tap("invite.design.thoranam", app: app)
         tap("invite.palette.peacock", app: app)
+        let more = app.buttons["More options"].firstMatch
+        for _ in 0..<6 where !more.isHittable { app.swipeUp(velocity: .slow) }
+        more.tap()
         let gifts = app.switches["invite.section.gifts"].firstMatch
         XCTAssertTrue(reveal("invite.section.gifts", app: app))
         gifts.switches.firstMatch.exists ? gifts.switches.firstMatch.tap() : gifts.tap()
-        XCTAssertTrue(reveal("invite.detailsPreview", app: app) || element("invite.detailsPreview", app: app).exists)
-        XCTAssertFalse(element("invite.fromContacts", app: app).exists, "People are invited from Guests, not picked here")
-        XCTAssertTrue(reveal("invite.repliesInApp", app: app))
+        let details = element("invite.detailsPreview", app: app)
+        for _ in 0..<8 where !details.exists { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(details.exists, "The gift wish list shows on a details card once turned on")
         XCTAssertTrue(reveal("invite.privacy", app: app))
         capture("Invitation-Designer", app: app)
         app.buttons["Close"].firstMatch.tap()
 
         // Each guest is invited from the guest list, so sending marks the right person.
+        // Most invitations are given in person or by phone; the list records how.
         tap("function.guests", app: app)
         XCTAssertTrue(element("guest.inviteButton.Anitha", app: app).waitForExistence(timeout: 5))
         XCTAssertTrue(element("guests.fromContacts", app: app).exists)
         capture("Guests-Invite", app: app)
+        tap("guest.inviteButton.Anitha", app: app)
+        let inPerson = app.buttons["In person"].firstMatch
+        XCTAssertTrue(inPerson.waitForExistence(timeout: 5))
+        inPerson.tap()
+        XCTAssertTrue(element("guest.invite.Anitha", app: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("guest.invite.Anitha", app: app).label.hasPrefix("In person"), element("guest.invite.Anitha", app: app).label)
+        tap("guests.filter.toInvite", app: app)
+        XCTAssertTrue(element("guests.empty", app: app).waitForExistence(timeout: 5), "Nobody is left to invite")
         goBack(app)
 
         tap("function.wishes", app: app)

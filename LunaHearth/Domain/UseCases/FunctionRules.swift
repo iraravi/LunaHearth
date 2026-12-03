@@ -43,14 +43,50 @@ enum FunctionKind: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
+/// The guest's answer. "invited" means no answer yet (the raw value is kept for saved data).
 enum GuestStatus: String, CaseIterable, Identifiable, Codable, Sendable {
     case invited, confirmed, declined
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .invited: "Invited"
+        case .invited: "No answer yet"
         case .confirmed: "Coming"
         case .declined: "Not coming"
+        }
+    }
+}
+
+/// How the family invited a guest. Most invitations are given in person or by phone; a card is
+/// sent from the app on WhatsApp, Messages or Mail.
+enum InviteMethod: String, CaseIterable, Identifiable, Codable, Sendable {
+    case inPerson, call, card
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .inPerson: "In person"
+        case .call: "Phone call"
+        case .card: "Card sent"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .inPerson: "figure.walk"
+        case .call: "phone"
+        case .card: "paperplane"
+        }
+    }
+}
+
+/// Where a guest is on the way from the list to the function.
+enum GuestStage: String, CaseIterable, Identifiable, Sendable {
+    case toInvite, invited, coming, notComing
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .toInvite: "To invite"
+        case .invited: "Invited"
+        case .coming: "Coming"
+        case .notComing: "Not coming"
         }
     }
 }
@@ -200,6 +236,16 @@ struct GuestRecord: Identifiable, Equatable, Sendable {
     let status: GuestStatus
     let headCount: Int
     let returnGiftGiven: Bool
+    var invitedAt: Date? = nil
+    var inviteMethod: InviteMethod? = nil
+
+    var stage: GuestStage {
+        switch status {
+        case .confirmed: .coming
+        case .declined: .notComing
+        case .invited: invitedAt == nil ? .toInvite : .invited
+        }
+    }
 }
 
 struct VendorRecord: Identifiable, Equatable, Sendable {
@@ -215,6 +261,7 @@ struct VendorRecord: Identifiable, Equatable, Sendable {
 
 struct GuestSummary: Equatable, Sendable {
     let families: Int
+    /// Invited and waiting for an answer.
     let invited: Int
     let confirmed: Int
     let declined: Int
@@ -222,6 +269,8 @@ struct GuestSummary: Equatable, Sendable {
     let expectedPeople: Int
     let confirmedPeople: Int
     let returnGiftsGiven: Int
+    /// On the list but not invited yet.
+    var toInvite = 0
 }
 
 struct VendorSummary: Equatable, Sendable {
@@ -353,12 +402,13 @@ enum FunctionRules {
     static func guestSummary(_ guests: [GuestRecord]) -> GuestSummary {
         let coming = guests.filter { $0.status != .declined }
         return GuestSummary(families: guests.count,
-                            invited: guests.filter { $0.status == .invited }.count,
+                            invited: guests.filter { $0.stage == .invited }.count,
                             confirmed: guests.filter { $0.status == .confirmed }.count,
                             declined: guests.filter { $0.status == .declined }.count,
                             expectedPeople: coming.reduce(0) { $0 + $1.headCount },
                             confirmedPeople: guests.filter { $0.status == .confirmed }.reduce(0) { $0 + $1.headCount },
-                            returnGiftsGiven: guests.filter(\.returnGiftGiven).count)
+                            returnGiftsGiven: guests.filter(\.returnGiftGiven).count,
+                            toInvite: guests.filter { $0.stage == .toInvite }.count)
     }
 
     static func vendorSummary(_ vendors: [VendorRecord]) -> VendorSummary {

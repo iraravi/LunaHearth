@@ -28,28 +28,14 @@ struct InvitationColors {
 
 /// The words on a card, worked out once for the front and the details card.
 struct InvitationWords {
-    let tamilHeading: String?
     let englishHeading: String?
     let message: String
 
     init(_ payload: InvitationPayload) {
-        let english = payload.headline ?? Self.englishHeading(payload)
-        switch payload.language {
-        case .english: tamilHeading = nil; englishHeading = english
-        case .tamil: tamilHeading = payload.headline ?? payload.kind.tamilHeading; englishHeading = nil
-        case .both: tamilHeading = payload.kind.tamilHeading; englishHeading = english
-        }
+        englishHeading = payload.headline ?? Self.englishHeading(payload)
         if let custom = payload.message { message = custom }
-        else if payload.kind == .condolence {
-            message = payload.language == .tamil ? "அன்னாரின் நினைவாக நடைபெறும் நிகழ்வில் கலந்துகொள்ள அழைக்கிறோம்."
-                : "We invite you to join us in remembrance."
-        } else {
-            switch payload.language {
-            case .english: message = "With the blessings of our elders, we warmly invite you and your family."
-            case .tamil: message = "பெரியோர்களின் ஆசியுடன் தங்களை குடும்பத்துடன் அன்புடன் அழைக்கிறோம்."
-            case .both: message = "அன்புடன் அழைக்கிறோம்\nWe warmly invite you and your family."
-            }
-        }
+        else if payload.kind == .condolence { message = "We invite you to join us in remembrance." }
+        else { message = "With the blessings of our elders, we warmly invite you and your family." }
     }
 
     static func englishHeading(_ payload: InvitationPayload) -> String {
@@ -81,9 +67,6 @@ struct InvitationCardView: View {
                         .overlay(Circle().stroke(colors.ink, lineWidth: 3))
                         .padding(.bottom, 2)
                 }
-                if let tamil = words.tamilHeading {
-                    Text(tamil).font(.system(size: 19, weight: .bold)).foregroundStyle(colors.ink)
-                }
                 if let english = words.englishHeading {
                     Text(english.uppercased()).font(.system(size: 12, weight: .semibold)).kerning(2).foregroundStyle(colors.ink)
                 }
@@ -97,7 +80,7 @@ struct InvitationCardView: View {
                     Text(venue).font(.system(size: 13)).foregroundStyle(colors.soft).lineLimit(2).minimumScaleFactor(0.8)
                 }
                 if let hosts = payload.hosts {
-                    Text(payload.language == .tamil ? "அன்புடன், \(hosts)" : "With love, \(hosts)")
+                    Text("With love, \(hosts)")
                         .font(.system(size: 13, weight: .medium, design: .serif)).foregroundStyle(colors.text).lineLimit(2)
                 }
                 if let phone = payload.replyPhone {

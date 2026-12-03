@@ -54,7 +54,7 @@ import Foundation
         return InvitationPayload(id: UUID(uuidString: "6F1C8A52-4D1B-4E7E-9E55-2B0D7A1C9F31") ?? UUID(), name: "Kumar's housewarming",
                                  kind: .housewarming, customKind: nil, day: day, startMinutes: 6 * 60 + 30, venue: "12 Gandhi Street, Madurai",
                                  hosts: "Kumar & Devi", headline: nil, message: nil, style: .thoranam, palette: .turmericGreen,
-                                 language: .both, replyPhone: "+91 98400 12345", guests: nil, menu: ["Sakkarai pongal", "Vadai", "Kesari"],
+                                 language: .english, replyPhone: "+91 98400 12345", guests: nil, menu: ["Sakkarai pongal", "Vadai", "Kesari"],
                                  gifts: nil, dayPlan: [InvitationPlanLine(minutes: 390, title: "Pooja"), InvitationPlanLine(minutes: 480, title: "Breakfast")],
                                  showsAppNote: true, ownFlyer: false, flyer: nil,
                                  replyBox: "0f1e2d3c4b5a69788796a5b4c3d2e1f0",

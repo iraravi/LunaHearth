@@ -222,10 +222,13 @@ import Testing
 
         let id = UUID()
         let guests = [GuestRecord(id: UUID(), functionID: id, contactID: UUID(), status: .confirmed, headCount: 4, returnGiftGiven: true),
-                      GuestRecord(id: UUID(), functionID: id, contactID: UUID(), status: .invited, headCount: 2, returnGiftGiven: false),
+                      GuestRecord(id: UUID(), functionID: id, contactID: UUID(), status: .invited, headCount: 2, returnGiftGiven: false,
+                                  invitedAt: .now, inviteMethod: .call),
+                      GuestRecord(id: UUID(), functionID: id, contactID: UUID(), status: .invited, headCount: 1, returnGiftGiven: false),
                       GuestRecord(id: UUID(), functionID: id, contactID: UUID(), status: .declined, headCount: 3, returnGiftGiven: false)]
-        #expect(FunctionRules.guestSummary(guests) == GuestSummary(families: 3, invited: 1, confirmed: 1, declined: 1,
-                                                                   expectedPeople: 6, confirmedPeople: 4, returnGiftsGiven: 1))
+        #expect(guests.map(\.stage) == [.coming, .invited, .toInvite, .notComing], "Not invited yet until the family marks it")
+        #expect(FunctionRules.guestSummary(guests) == GuestSummary(families: 4, invited: 1, confirmed: 1, declined: 1,
+                                                                   expectedPeople: 7, confirmedPeople: 4, returnGiftsGiven: 1, toInvite: 1))
         let vendors = [VendorRecord(id: UUID(), functionID: id, role: .hall, name: "Hall", agreed: 10_000_000, advance: 2_500_000, currency: "INR"),
                        VendorRecord(id: UUID(), functionID: id, role: .priest, name: "Priest", agreed: 500_000, advance: 500_000, currency: "INR")]
         let summary = FunctionRules.vendorSummary(vendors)

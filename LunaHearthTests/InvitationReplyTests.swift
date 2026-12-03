@@ -91,6 +91,13 @@ import Testing
         #expect(added.count == 2 && repo.functionGuests.count == 3, "Adding from Contacts reuses Selvi")
         #expect(repo.functionGuests.first { $0.id == added[0] }?.invitedAt == nil, "Added is not the same as sent")
 
+        // In person or by phone: the list records how, and a mistaken tap can be undone.
+        try repo.markInvited(added[0], how: .inPerson)
+        #expect(repo.guestRecords(for: id).first { $0.id == added[0] }?.inviteMethod == .inPerson)
+        #expect(repo.guestRecords(for: id).first { $0.id == added[0] }?.stage == .invited)
+        try repo.clearInvite(added[0])
+        #expect(repo.guestRecords(for: id).first { $0.id == added[0] }?.stage == .toInvite)
+
         let code = try repo.prepareGuestInvitation(existing)
         #expect(try repo.prepareGuestInvitation(existing) == code)
         let own = try #require(repo.invitationPayload(for: id, draft: repo.invitationDraft(for: id), flyer: nil, guest: existing))
@@ -160,6 +167,7 @@ import Testing
         try restored.restoreBackup(backup)
         #expect(restored.function(id)?.inviteReplyKey == repo.function(id)?.inviteReplyKey)
         #expect(restored.functionGuests.first?.inviteCode == code && restored.functionGuests.first?.invitedAt != nil)
+        #expect(restored.functionGuests.first?.inviteMethodRawValue == "card")
 
         repo.function(id)?.inviteReplyKey = Data(count: 3)
         #expect(throws: (any Error).self) { try repo.makeBackup() }

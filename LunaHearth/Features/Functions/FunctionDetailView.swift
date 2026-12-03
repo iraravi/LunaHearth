@@ -88,7 +88,6 @@ struct FunctionDetailView: View {
                 quickAction(function.hostedByUs ? "Write moi" : "Moi given", symbol: "square.and.pencil", id: "function.quick.moi", prominent: true) { writingMoi = true }
             }
             if function.hostedByUs {
-                quickAction("Invite", symbol: "envelope.open", id: "function.quick.invite") { inviting = true }
                 quickAction("Add guest", symbol: "person.badge.plus", id: "function.quick.guest") { addingGuest = true }
                 quickAction("Add job", symbol: "checklist", id: "function.quick.task") {
                     var draft = EntryDraft(kind: .task, date: FunctionRules.date(day: function.day, minutes: nil) ?? .now)
@@ -201,15 +200,16 @@ struct FunctionDetailView: View {
         let steps = repository.functionPlanItems.filter { $0.functionID == function.id }
         let wishes = repository.wishes(for: function.id)
         return VStack(spacing: 0) {
-            Button { inviting = true } label: {
-                FunctionLinkRow(title: "Invitation", detail: "Design a card and send it on WhatsApp or email", symbol: "envelope.open")
-            }.buttonStyle(.plain).accessibilityIdentifier("function.invitation")
-            Divider().padding(.leading, 60)
             NavigationLink { FunctionGuestsView(functionID: function.id) } label: {
-                FunctionLinkRow(title: "Guests & return gifts",
-                                detail: guests.families == 0 ? "Families and people you invite" : "\(guests.families) invited · \(guests.expectedPeople) people expected",
+                FunctionLinkRow(title: "Guests & invitations",
+                                detail: guests.families == 0 ? "Who you'll invite, and who's coming"
+                                    : "\(guests.toInvite) to invite · \(guests.invited) invited · \(guests.confirmedPeople) coming",
                                 symbol: "person.3")
             }.buttonStyle(.plain).accessibilityIdentifier("function.guests")
+            Divider().padding(.leading, 60)
+            Button { inviting = true } label: {
+                FunctionLinkRow(title: "Invitation card", detail: "The card you send on WhatsApp, Messages or Mail", symbol: "envelope.open")
+            }.buttonStyle(.plain).accessibilityIdentifier("function.invitation")
             Divider().padding(.leading, 60)
             NavigationLink { FunctionItemsView(functionID: function.id, kind: .task) } label: {
                 FunctionLinkRow(title: "Checklist", detail: tasks.isEmpty ? "Jobs and who does them" : "\(tasks.filter { !$0.isCompleted }.count) to do · \(tasks.filter(\.isCompleted).count) done", symbol: "checklist")

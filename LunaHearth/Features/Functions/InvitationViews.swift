@@ -2,8 +2,9 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// Design the invitation and send it. Nothing is uploaded: the card, a calendar file and a private
-/// Nam Illam file go only inside the message the family sends (ADR-053).
+/// The invitation card. It is made from the function's details; the family picks a design and can
+/// send it to a group. People are invited one by one from Guests (ADR-055). Nothing is uploaded:
+/// the card, a calendar file and a private Nam Illam file go only inside the message (ADR-053).
 struct InvitationDesignerView: View {
     let functionID: UUID
     @Environment(LocalHouseholdRepository.self) private var repository
@@ -12,6 +13,7 @@ struct InvitationDesignerView: View {
     @State private var draft = InvitationDraft()
     @State private var loaded = false
     @State private var flyer: Data?
+    @State private var showingMore = false
     @State private var photoItem: PhotosPickerItem?
     @State private var working = false
     @State private var error: String?
@@ -55,47 +57,46 @@ struct InvitationDesignerView: View {
         Form {
             if !wide { Section { preview.frame(maxWidth: .infinity) }.listRowBackground(Color.clear) }
             Section {
-                Picker("Card", selection: $draft.usesOwnFlyer) {
-                    Text("Our design").tag(false)
-                    Text("Your own flyer").tag(true)
-                }.pickerStyle(.segmented).accessibilityIdentifier("invite.source")
-                if draft.usesOwnFlyer || draft.style == .photo {
-                    let title = flyer == nil ? (draft.usesOwnFlyer ? "Choose your flyer" : "Choose a photo")
-                        : (draft.usesOwnFlyer ? "Change flyer" : "Change photo")
+                HStack(spacing: 8) {
+                    designTile("Rangoli", selected: !draft.usesOwnFlyer && draft.style == .kolam, id: "kolam") { draft.usesOwnFlyer = false; draft.style = .kolam }
+                    designTile("Toran", selected: !draft.usesOwnFlyer && draft.style == .thoranam, id: "thoranam") { draft.usesOwnFlyer = false; draft.style = .thoranam }
+                    designTile("Simple", selected: !draft.usesOwnFlyer && draft.style == .simple, id: "simple") { draft.usesOwnFlyer = false; draft.style = .simple }
+                    designTile("Your flyer", selected: draft.usesOwnFlyer, id: "flyer") { draft.usesOwnFlyer = true }
+                }
+                if draft.usesOwnFlyer {
                     PhotosPicker(selection: $photoItem, matching: .images) {
-                        Label(title, systemImage: "photo.on.rectangle").frame(minHeight: 44)
+                        Label(flyer == nil ? "Choose your flyer" : "Change flyer", systemImage: "photo.on.rectangle").frame(minHeight: 44)
                     }.accessibilityIdentifier("invite.photo")
+                } else {
+                    paletteRow
+                }
+            } header: { Text("Card") } footer: {
+                Text(draft.usesOwnFlyer ? "Use a card you already have, from a printer or a designer. It is sent as it is."
+                     : "Made from the function's name, date, place and hosts.")
+            }
+            Section {
+                TextField("Your phone, for example +91 98400 12345", text: $draft.replyPhone)
+                    .keyboardType(.phonePad).textContentType(.telephoneNumber).accessibilityIdentifier("invite.phone")
+            } header: { Text("Replies") } footer: {
+                Text("Printed on the card so guests can call or message you. Guests with Nam Illam reply from the card, and their answer shows in Guests on its own. Leave it empty to keep your number off the card.")
+            }
+            Section {
+                DisclosureGroup("More options", isExpanded: $showingMore) {
+                    TextField("Heading, in any language (optional)", text: $draft.headline).accessibilityIdentifier("invite.headline")
+                    TextField("Message, in any language (optional)", text: $draft.message, axis: .vertical).lineLimit(2...5)
+                        .accessibilityIdentifier("invite.message")
+                    extras
                 }
             } footer: {
-                Text(draft.usesOwnFlyer ? "Use a card you already have, from a printer or a designer. It is sent as it is."
-                     : "Designs are drawn on this iPhone. Pick a style and colours.")
-            }
-            if !draft.usesOwnFlyer { designSection }
-            sectionsSection
-            Section {
-                Toggle("Guests reply in Nam Illam", isOn: $draft.repliesInApp).accessibilityIdentifier("invite.repliesInApp")
-            } footer: {
-                Text(draft.repliesInApp
-                     ? "A guest with Nam Illam taps Coming or Can't come, and your guest list updates on its own. The reply is sealed on their iPhone and passes through iCloud as a locked box only this household can open. It's deleted once collected."
-                     : "Guests reply on WhatsApp or by message, and you mark them in Guests.")
+                Text("Menu, day plan and gift wish list stay off the card unless you turn them on. Moi, spending and phone numbers are never included.")
             }
             Section {
-                TextField("Reply number, for example +91 98400 12345", text: $draft.replyPhone)
-                    .keyboardType(.phonePad).textContentType(.telephoneNumber).accessibilityIdentifier("invite.phone")
-                Toggle("Add a line about Nam Illam", isOn: $draft.showsAppNote).accessibilityIdentifier("invite.appNote")
-            } header: { Text("WhatsApp replies") } footer: {
-                Text("For guests without Nam Illam. They reply to this number on WhatsApp or by message. Leave it empty to keep your number off the card.")
-            }
-            Section {
-                Button { send(pictureOnly: false) } label: {
-                    Label("Send to a group or anyone", systemImage: "paperplane").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                Button { send() } label: {
+                    Label("Send to a group", systemImage: "paperplane").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                 }.hearthGlassButton(prominent: true).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                     .disabled(working).accessibilityIdentifier("invite.send")
-                Button { send(pictureOnly: true) } label: {
-                    Label("Send the card picture only", systemImage: "photo").frame(maxWidth: .infinity, minHeight: 44)
-                }.listRowBackground(Color.clear).disabled(working).accessibilityIdentifier("invite.sendPicture")
             } footer: {
-                Text("To invite people one by one and see who's coming, use Invite next to each name in Guests. Use this button for a WhatsApp group or anyone not on your list. The message carries the card, a calendar entry and a Nam Illam file; the invitation itself is never uploaded or posted anywhere.")
+                Text("To invite people one by one and keep track, use Invite next to each name in Guests. This button sends the same card to a WhatsApp group or anyone, without changing the guest list. Using Apple Invites? Send its link to your guests, then mark them invited in Guests. The invitation is never uploaded or posted anywhere.")
                     .accessibilityIdentifier("invite.privacy")
             }
         }
@@ -104,53 +105,43 @@ struct InvitationDesignerView: View {
         .disabled(!loaded)
     }
 
-    private var designSection: some View {
-        Section("Design") {
-            Picker("Style", selection: $draft.style) {
-                ForEach(InviteStyle.allCases) { Text($0.label).tag($0) }
-            }.accessibilityIdentifier("invite.style")
-            HStack(spacing: 14) {
-                ForEach(InvitePalette.allCases) { palette in
-                    let colors = InvitationColors(palette)
-                    Button { draft.palette = palette } label: {
-                        Circle().fill(colors.background).overlay(Circle().inset(by: 9).fill(colors.ink))
-                            .overlay(Circle().stroke(draft.palette == palette ? AppTheme.accent : .clear, lineWidth: 3).padding(-4))
-                            .frame(width: 34, height: 34).frame(minWidth: 44, minHeight: 44)
-                    }.buttonStyle(.plain)
-                        .accessibilityLabel(palette.label)
-                        .accessibilityAddTraits(draft.palette == palette ? .isSelected : [])
-                        .accessibilityIdentifier("invite.palette.\(palette.rawValue)")
-                }
+    private func designTile(_ title: String, selected: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.subheadline.weight(selected ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(selected ? AppTheme.accent.opacity(0.18) : AppTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? AppTheme.accent : .clear, lineWidth: 2))
+        }.buttonStyle(.plain).foregroundStyle(selected ? AppTheme.accent : AppTheme.ink)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityIdentifier("invite.design.\(id)")
+    }
+
+    private var paletteRow: some View {
+        HStack(spacing: 14) {
+            ForEach(InvitePalette.allCases) { palette in
+                let colors = InvitationColors(palette)
+                Button { draft.palette = palette } label: {
+                    Circle().fill(colors.background).overlay(Circle().inset(by: 9).fill(colors.ink))
+                        .overlay(Circle().stroke(draft.palette == palette ? AppTheme.accent : .clear, lineWidth: 3).padding(-4))
+                        .frame(width: 34, height: 34).frame(minWidth: 44, minHeight: 44)
+                }.buttonStyle(.plain)
+                    .accessibilityLabel(palette.label)
+                    .accessibilityAddTraits(draft.palette == palette ? .isSelected : [])
+                    .accessibilityIdentifier("invite.palette.\(palette.rawValue)")
             }
-            Picker("Language", selection: $draft.language) {
-                ForEach(InviteLanguage.allCases) { Text($0.label).tag($0) }
-            }.pickerStyle(.segmented).accessibilityIdentifier("invite.language")
-            TextField("Heading (optional)", text: $draft.headline).accessibilityIdentifier("invite.headline")
-            TextField("Message (optional)", text: $draft.message, axis: .vertical).lineLimit(2...5)
-                .accessibilityIdentifier("invite.message")
         }
     }
 
-    private var sectionsSection: some View {
-        let guests = repository.functionGuests.filter { $0.functionID == functionID && $0.statusRawValue != GuestStatus.declined.rawValue }.count
+    @ViewBuilder private var extras: some View {
         let menu = repository.functionMeals.filter { $0.functionID == functionID }.count
         let gifts = repository.wishes(for: functionID).count
         let steps = repository.functionPlanItems.filter { $0.functionID == functionID }.count
-        return Section {
-            toggle(.menu, count: menu, empty: "Add dishes in Menu first")
-            toggle(.gifts, count: gifts, empty: "Add gifts to the wish list first")
-            NavigationLink { FunctionWishListView(functionID: functionID) } label: {
-                Label("Gift wish list", systemImage: "gift")
-            }.accessibilityIdentifier("invite.editWishes")
-            toggle(.dayPlan, count: steps, empty: "Add steps in Day plan first")
-            toggle(.guests, count: guests, empty: "Add guests first")
-            if draft.sections.contains(.guests) {
-                Label("Everyone you send this to will see these names.", systemImage: "eye")
-                    .font(.footnote).foregroundStyle(AppTheme.clay)
-            }
-        } header: { Text("Show on the invitation") } footer: {
-            Text("Everything here is off unless you turn it on. Moi, spending and phone numbers are never included.")
-        }
+        toggle(.menu, count: menu, empty: "Add dishes in Menu first")
+        toggle(.dayPlan, count: steps, empty: "Add steps in Day plan first")
+        toggle(.gifts, count: gifts, empty: "Add gifts to the wish list first")
+        NavigationLink { FunctionWishListView(functionID: functionID) } label: {
+            Label("Gift wish list", systemImage: "gift")
+        }.accessibilityIdentifier("invite.editWishes")
     }
 
     private func toggle(_ section: InviteSection, count: Int, empty: String) -> some View {
@@ -181,6 +172,10 @@ struct InvitationDesignerView: View {
     private func load() async {
         guard !loaded else { return }
         draft = repository.invitationDraft(for: functionID)
+        // Choices earlier builds offered that the simpler card no longer has.
+        draft.language = .english; draft.showsAppNote = false; draft.repliesInApp = true
+        draft.sections.remove(.guests)
+        if draft.style == .photo { draft.style = .simple }
         if let home = repository.household?.id { flyer = try? await files.flyer(home: home, function: functionID) }
         loaded = true
     }
@@ -205,13 +200,13 @@ struct InvitationDesignerView: View {
         }
     }
 
-    private func send(pictureOnly: Bool) {
+    private func send() {
         do {
             try InvitationRules.validate(draft)
             if draft.usesOwnFlyer && flyer == nil { throw InvitationError.unreadable }
             try repository.saveInvitation(draft, functionID: functionID)
             guard let payload else { throw HouseholdValidation.invalidReference }
-            sending = try InvitationShare.make(payload, pictureOnly: pictureOnly)
+            sending = try InvitationShare.make(payload, pictureOnly: false)
         } catch InvitationError.unreadable where draft.usesOwnFlyer && flyer == nil {
             error = "Choose your flyer first, or switch to Our design."
         } catch { self.error = userFacingError(error) }
@@ -428,6 +423,7 @@ struct ReceivedInvitationView: View {
     @State private var justSaved = false
     @State private var sendingReply = false
     @State private var sentAnswer: Bool?
+    @State private var showingDetails = false
     var relay: any InvitationRelay = InvitationRelays.current
 
     var body: some View {
@@ -438,8 +434,8 @@ struct ReceivedInvitationView: View {
                     if InvitationDetailsCardView.hasDetails(payload) {
                         InvitationDetailsCardView(payload: payload).scaledToFitWidth(InvitationCardView.size.width)
                     }
-                    saveCard
                     if payload.repliesInApp || payload.replyPhone != nil { replyCard }
+                    saveCard
                 }
                 .padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity)
             }
@@ -496,9 +492,11 @@ struct ReceivedInvitationView: View {
             }
             TextField("Your name", text: $replyName).textContentType(.name).accessibilityIdentifier("received.name")
             if payload.repliesInApp && payload.guestCode == nil {
-                TextField("Village or town (optional)", text: $replyVillage).accessibilityIdentifier("received.village")
-                TextField("Your phone (optional)", text: $replyPhone).keyboardType(.phonePad).textContentType(.telephoneNumber)
-                    .accessibilityIdentifier("received.phone")
+                DisclosureGroup("Add your town or phone", isExpanded: $showingDetails) {
+                    TextField("Village or town (optional)", text: $replyVillage).accessibilityIdentifier("received.village")
+                    TextField("Your phone (optional)", text: $replyPhone).keyboardType(.phonePad).textContentType(.telephoneNumber)
+                        .accessibilityIdentifier("received.phone")
+                }.font(.subheadline)
             }
             if payload.repliesInApp {
                 Button(action: sendReply) {
@@ -510,11 +508,11 @@ struct ReceivedInvitationView: View {
                           systemImage: "checkmark.circle.fill").font(.footnote.weight(.semibold)).foregroundStyle(AppTheme.accent)
                         .accessibilityIdentifier("received.replySent")
                 }
-                Text("Your reply is locked on this iPhone so only the hosts can read it, and their guest list updates on its own.")
+                Text("Only the hosts can read your reply.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if let phone = payload.replyPhone {
-                if payload.repliesInApp { Text("Or reply in a chat").font(.subheadline.weight(.semibold)).padding(.top, 4) }
+                if payload.repliesInApp { Text("Or reply in a chat").font(.footnote).foregroundStyle(.secondary).padding(.top, 4) }
                 else { Text(text).font(.footnote).foregroundStyle(.secondary) }
                 HStack(spacing: 10) {
                     Button {
