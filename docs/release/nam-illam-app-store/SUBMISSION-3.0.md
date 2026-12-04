@@ -1,5 +1,13 @@
 # Nam Illam 3.0 submission
 
+## 3.0.1 — 3 December 2026
+
+3.0 was approved and is live. 3.0.1 (build 106) adds the Midnight look and was submitted for App Review; it is **Waiting for Review** and releases automatically after approval.
+- What's New: the Midnight look, in More > Preferences > Look.
+- Description and promotional text now mention Midnight. Screenshots carried over from 3.0.
+- Build 106 is on TestFlight in all three groups; Ravi Home was sent for beta review.
+- Known: on the wide iPhone Duo screen the crescent moon shows behind the Functions search box. Move it in a later build.
+
 ## Status — 2 December 2026
 
 Version 3.0 with build 105 was submitted for App Review and is **Waiting for Review**. It releases automatically after approval.
